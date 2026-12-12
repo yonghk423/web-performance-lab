@@ -1,0 +1,78 @@
+.AlertDialogOverlay {
+  background-color: rgba(0, 0, 0, 0.5); /* 반투명 검정색 배경 */
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+
+/* 모달 컨텐츠 스타일 */
+.AlertDialogContent {
+  background-color: white;
+  border-radius: 8px;
+  box-shadow: 0px 10px 30px rgba(0, 0, 0, 0.1);
+  padding: 20px;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 90%;
+  max-width: 500px;
+  z-index: 1001;
+  animation: fadeIn 0.3s ease-out;
+}
+
+/* 모달 타이틀 스타일 */
+.AlertDialogTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: bold;
+  margin-bottom: 15px;
+}
+
+/* 모달 설명 스타일 */
+.AlertDialogDescription {
+  font-size: 16px;
+  margin-bottom: 20px;
+}
+
+/* 취소 버튼 스타일 */
+.AlertDialogCancel {
+  background-color: #ffff;
+  color: #333;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 5px;
+  cursor: pointer;
+  margin-right: 10px;
+  transition: background-color 0.2s;
+  border: 1px solid #bbb;
+}
+
+.AlertDialogCancel:hover {
+  /* background-color: #bbb; */
+}
+
+/* 액션 버튼 스타일 */
+.AlertDialogAction {
+  background-color: #007bff;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.AlertDialogAction:hover {
+  background-color: #0056b3;
+}
+
+/* 페이드 인 애니메이션 */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

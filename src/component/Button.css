@@ -1,0 +1,15 @@
+.custom-button {
+  background-color: #007bff; 파랑색 배경
+  color: white; /* 폰트 색상 흰색 */
+  border: none;
+  padding: 6px 12px;
+  font-size: 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+  justify-content: flex-end;
+}
+
+.custom-button:hover {
+  background-color: #66b2ff; /* 옅은 파랑색 배경 */
+}

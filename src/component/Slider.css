@@ -1,0 +1,86 @@
+/* Slider.css */
+
+.slider-container {
+  height: 200px; /* 수직 슬라이더의 높이를 설정 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Slider Root 스타일 */
+.slider-root {
+  position: relative;
+  display: flex;
+  flex-direction: column; /* 수직 방향으로 변경 */
+  align-items: center;
+  width: 20px; /* 슬라이더의 폭 */
+  height: 100%; /* 부모 컨테이너에 맞게 높이 설정 */
+}
+
+/* Slider Track 스타일 */
+.slider-track {
+  position: relative;
+  background-color: #ddd;
+  width: 6px; /* 수직 슬라이더의 폭 */
+  height: 100%; /* 슬라이더 트랙의 높이 */
+  border-radius: 9999px;
+}
+
+/* Slider Range 스타일 */
+.slider-range {
+  position: absolute;
+  background-color: #007bff;
+  width: 100%; /* 수직 슬라이더의 폭에 맞춤 */
+  border-radius: 9999px;
+}
+
+/* Slider Thumb 스타일 */
+.slider-thumb {
+  display: block;
+  width: 20px;
+  height: 20px;
+  background-color: #fff;
+  border: 2px solid #007bff;
+  border-radius: 50%;
+  position: relative;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  margin-bottom: -10px; /* Thumb 위치를 트랙 위로 조정 */
+}
+
+.slider-thumb:hover {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); /* Hover 시 약간의 그림자 */
+  border: 3px solid #007bff;
+}
+
+.slider-thumb:focus {
+  outline: none; /* 기본 포커스 테두리 제거 */
+}
+
+/* Value Display 스타일 */
+.value-display {
+  position: absolute;
+  left: 100%; /* 수직 슬라이더의 오른쪽에 위치 */
+  top: 50%;
+  transform: translateY(-50%);
+  background-color: rgba(0, 0, 0, 0.7); /* 반투명 블랙 */
+  color: #fff;
+  padding: 5px 10px;
+  border-radius: 4px;
+  font-size: 14px;
+  white-space: nowrap;
+  pointer-events: none; /* 값 요소가 클릭을 막지 않도록 함 */
+  margin-left: 8px; /* Thumb와의 간격 */
+}
+
+/* Value Arrow 스타일 */
+.value-arrow {
+  position: absolute;
+  left: -8px; /* 화살표를 Thumb와 연결 */
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0;
+  height: 0;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-right: 8px solid rgba(0, 0, 0, 0.7); /* 반투명 블랙 화살표 */
+}

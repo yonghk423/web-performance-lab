@@ -1,0 +1,83 @@
+/* Toast.css */
+
+/* 전체 Toast 스타일 */
+
+/* Toast 아이콘 스타일 */
+.check-icon {
+  border-radius: 50%; /* 원 모양 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px; /* 아이콘 크기 */
+  height: 30px; /* 아이콘 크기 */
+}
+
+/* 성공 아이콘 스타일 */
+.success-icon {
+  background-color: rgb(84, 214, 84); /* 초록색 배경 */
+  color: rgb(48, 52, 65); /* 텍스트 색상 */
+}
+
+/* 에러 아이콘 스타일 */
+.error-icon {
+  background-color: red; /* 빨간색 배경 */
+  color: rgb(48, 52, 65); /* 텍스트 색상 */
+}
+
+.toast-root {
+  display: grid !important;
+  /* align-items: center !important; */
+  /* justify-content: center !important; */
+  /* position: relative !important; */
+  padding: 20px !important;
+  border-radius: 16px !important;
+  background-color: rgb(48, 52, 65) !important;
+  color: rgb(228, 229, 237) !important;
+  box-shadow: 0px 10px 20px rgba(0, 0, 0, 0.2); /* 그림자 추가 */
+  /* max-width: 400px; 최대 너비 설정 */
+  /* width: 100%; 너비를 부모에 맞춤 */
+  width: 400px;
+}
+
+/* Toast 제목 스타일 */
+.toast-title {
+  font-weight: bold;
+  margin-bottom: 5px;
+}
+
+/* Toast 설명 스타일 */
+.toast-description {
+  margin-bottom: 10px;
+  text-align: center;
+}
+
+/* Toast 액션 버튼 스타일 */
+.toast-action {
+  color: #007bff;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+/* Toast 닫기 버튼 스타일 */
+.toast-close {
+  color: #ff4d4f;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+/* Toast 뷰포트 스타일 */
+.toast-viewport {
+  /* position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%); */
+  z-index: 9999;
+}
+
+.toast-header {
+  display: flex;
+  justify-content: start;
+  gap: 10px;
+}

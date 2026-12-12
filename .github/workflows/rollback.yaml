@@ -1,0 +1,67 @@
+name: Web Portal Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_env:
+        required: true
+        type: string
+      sha:
+        required: true
+        type: string
+
+jobs:
+  rollback:
+    name: Rollback
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+      issues: write
+    environment:
+      name: ${{ github.event.inputs.target_env }}
+
+    steps:
+      - name: Check out current commit (${{ github.sha }})
+        uses: actions/checkout@v4
+
+      - name: Print Branch
+        run: |
+          echo "github.head_ref: ${{ github.head_ref }}"
+          echo "github.base_ref: ${{ github.base_ref }}"
+          echo "github.ref: ${{ github.ref }}"
+          echo "github.ref_name: ${{ github.ref_name }}"
+          echo "github.workflow_ref: ${{ github.workflow_ref }}"
+
+      - name: Authenticate to Google Cloud
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.IDENTITY_PROVIDER }}
+          service_account: ${{ vars.SERVICE_ACCOUNT }}
+          token_format: access_token
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          version: ">= 363.0.0"
+
+      - name: Use gcloud CLI
+        run: gcloud info
+
+      - name: Rollback
+        run: |
+          if gsutil ls "${{ vars.GCS_BACKUP_BUCKET }}/${{ github.event.inputs.sha }}/" | grep -q 'gs://'; then
+            if gsutil ls "${{ vars.GCS_DEPLOY_BUCKET }}/" | grep -q 'gs://'; then
+              gsutil rm -a ${{ vars.GCS_DEPLOY_BUCKET }}/**
+            fi
+            gsutil -m cp -r ${{ vars.GCS_BACKUP_BUCKET }}/${{ github.event.inputs.sha }}/* ${{ vars.GCS_DEPLOY_BUCKET }}
+          else
+            echo "No backup found in ${{ vars.GCS_BACKUP_BUCKET }}/${{ github.event.inputs.sha }}/. Skipping rollback."          
+          fi
+
+      - name: Invalidate Cache
+        run: |
+          gcloud config set project ${{ vars.PROJECT_ID }}
+          gcloud compute url-maps invalidate-cdn-cache ${{ vars.LOAD_BALANCER_NAME }} --path "/" --path "/*"

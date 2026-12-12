@@ -1,0 +1,33 @@
+/* Tooltip.css */
+
+/* Tooltip 컨텐츠 스타일 */
+.TooltipContent {
+  background-color: #333; /* 배경색 */
+  color: white; /* 텍스트 색 */
+  padding: 10px 15px; /* 패딩 */
+  border-radius: 5px; /* 모서리 둥글게 */
+  font-size: 14px; /* 폰트 크기 */
+  box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1); /* 그림자 */
+  z-index: 100; /* z-index */
+}
+
+/* Tooltip 화살표 스타일 */
+.TooltipArrow {
+  fill: #333; /* 화살표 색 (TooltipContent와 일치하게 설정) */
+}
+
+/* 버튼 스타일 */
+.IconButton {
+  width: 100px;
+  background-color: #007bff; /* 버튼 배경색 */
+  border: none; /* 테두리 제거 */
+  color: white; /* 버튼 텍스트 색 */
+  padding: 8px 12px; /* 패딩 */
+  border-radius: 4px; /* 모서리 둥글게 */
+  cursor: pointer; /* 마우스 커서 */
+  transition: background-color 0.2s; /* 배경색 변경 시 애니메이션 */
+}
+
+.IconButton:hover {
+  background-color: #0056b3; /* 호버 시 배경색 */
+}

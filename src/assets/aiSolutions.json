@@ -1,0 +1,1581 @@
+[
+  {
+    "id": 1,
+    "app_name": "ClariCT.AI",
+    "description": "Unprecedented Image Clarity for Ultra-Low-Dose CT Scans",
+    "requirements": "CT, Axial, FBP, Low-dose",
+    "supports_config": true,
+    "json_logic": {
+      "and": [
+        {
+          "==": [
+            {
+              "var": "Modality"
+            },
+            "CT"
+          ]
+        },
+        {
+          "==": [
+            {
+              "var": "SOPClassUID"
+            },
+            "1.2.840.10008.5.1.4.1.1.2"
+          ]
+        },
+        {
+          "in": [
+            "AXIAL",
+            {
+              "var": "ImageType"
+            }
+          ]
+        },
+        {
+          "not_in": [
+            "Clari",
+            {
+              "var": "SeriesDescription"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": 2,
+    "app_name": "ClariACE",
+    "description": "Iodine Contrast Enhancing Solution",
+    "requirements": "CT, Contrast-enhanced, Axial, 80kV~140kV, 50mAs~, FBP (recommended) or IR, Low-dose",
+    "supports_config": true,
+    "denoise_on_default": true,
+    "json_logic": {
+      "and": [
+        {
+          "and": [
+            {
+              "==": [
+                {
+                  "var": "Modality"
+                },
+                "CT"
+              ]
+            },
+            {
+              "==": [
+                {
+                  "var": "SOPClassUID"
+                },
+                "1.2.840.10008.5.1.4.1.1.2"
+              ]
+            },
+            {
+              "in": [
+                "AXIAL",
+                {
+                  "var": "ImageType"
+                }
+              ]
+            },
+            {
+              "not_in": [
+                "Clari",
+                {
+                  "var": "SeriesDescription"
+                }
+              ]
+            },
+            {
+              "or": [
+                {
+                  "and": [
+                    {
+                      "var": "ContrastBolusAgent"
+                    },
+                    {
+                      "!=": [
+                        {
+                          "var": "ContrastBolusAgent"
+                        },
+                        "No"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "var": "ContrastBolusRoute"
+                },
+                {
+                  "or": [
+                    {
+                      "in": [
+                        "ARTERY",
+                        {
+                          "var": "SeriesDescription"
+                        }
+                      ]
+                    },
+                    {
+                      "in": [
+                        "PORTAL",
+                        {
+                          "var": "SeriesDescription"
+                        }
+                      ]
+                    },
+                    {
+                      "in": [
+                        "VENOUS",
+                        {
+                          "var": "SeriesDescription"
+                        }
+                      ]
+                    },
+                    {
+                      "in": [
+                        "DELAY",
+                        {
+                          "var": "SeriesDescription"
+                        }
+                      ]
+                    },
+                    {
+                      "in": [
+                        "POST",
+                        {
+                          "var": "SeriesDescription"
+                        }
+                      ]
+                    },
+                    {
+                      "in": [
+                        "ANGIO",
+                        {
+                          "var": "SeriesDescription"
+                        }
+                      ]
+                    },
+                    {
+                      "in": [
+                        "BR",
+                        {
+                          "var": "SeriesDescription"
+                        }
+                      ]
+                    },
+                    {
+                      "in": [
+                        "ARTERIAL",
+                        {
+                          "var": "SeriesDescription"
+                        }
+                      ]
+                    },
+                    {
+                      "and": [
+                        {
+                          "or": [
+                            {
+                              "in": [
+                                "CE",
+                                {
+                                  "var": "SeriesDescription"
+                                }
+                              ]
+                            },
+                            {
+                              "in": [
+                                "CONTRAST",
+                                {
+                                  "var": "SeriesDescription"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "nor": [
+                            {
+                              "in": [
+                                "NON",
+                                {
+                                  "var": "SeriesDescription"
+                                }
+                              ]
+                            },
+                            {
+                              "in": [
+                                "PRE",
+                                {
+                                  "var": "SeriesDescription"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": 3,
+    "app_name": "ClariMetabo",
+    "description": "All-in-one reporting solution for metabolic syndrome",
+    "requirements": "CT, Abdomen, Non-contrast, Axial, FBP (recommended) or IR, Low-dose",
+    "supports_config": true,
+    "denoise_on_default": true,
+    "json_logic": {
+      "and": [
+        {
+          "==": [
+            {
+              "var": "Modality"
+            },
+            "CT"
+          ]
+        },
+        {
+          "==": [
+            {
+              "var": "SOPClassUID"
+            },
+            "1.2.840.10008.5.1.4.1.1.2"
+          ]
+        },
+        {
+          "in": [
+            "AXIAL",
+            {
+              "var": "ImageType"
+            }
+          ]
+        },
+        {
+          "not_in": [
+            "Clari",
+            {
+              "var": "SeriesDescription"
+            }
+          ]
+        },
+        {
+          "nor": [
+            {
+              "and": [
+                {
+                  "var": "ContrastBolusAgent"
+                },
+                {
+                  "!=": [
+                    {
+                      "var": "ContrastBolusAgent"
+                    },
+                    "No"
+                  ]
+                }
+              ]
+            },
+            {
+              "var": "ContrastBolusRoute"
+            },
+            {
+              "or": [
+                {
+                  "in": [
+                    "ARTERY",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "PORTAL",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "VENOUS",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "DELAY",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "POST",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "ANGIO",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "BR",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "ARTERIAL",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "and": [
+                    {
+                      "or": [
+                        {
+                          "in": [
+                            "CE",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        },
+                        {
+                          "in": [
+                            "CONTRAST",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "nor": [
+                        {
+                          "in": [
+                            "NON",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        },
+                        {
+                          "in": [
+                            "PRE",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": 4,
+    "app_name": "ClariOsteo",
+    "description": "Three-in-One Solution for Musculoskeletal Health Treatment & Management",
+    "requirements": "CT, Spine/Chest/Abdomen, Non-contrast, Axial, FBP (recommended) or IR, Low-dose",
+    "json_logic": {
+      "and": [
+        {
+          "==": [
+            {
+              "var": "Modality"
+            },
+            "CT"
+          ]
+        },
+        {
+          "==": [
+            {
+              "var": "SOPClassUID"
+            },
+            "1.2.840.10008.5.1.4.1.1.2"
+          ]
+        },
+        {
+          "in": [
+            "AXIAL",
+            {
+              "var": "ImageType"
+            }
+          ]
+        },
+        {
+          "not_in": [
+            "Clari",
+            {
+              "var": "SeriesDescription"
+            }
+          ]
+        },
+        {
+          "nor": [
+            {
+              "and": [
+                {
+                  "var": "ContrastBolusAgent"
+                },
+                {
+                  "!=": [
+                    {
+                      "var": "ContrastBolusAgent"
+                    },
+                    "No"
+                  ]
+                }
+              ]
+            },
+            {
+              "var": "ContrastBolusRoute"
+            },
+            {
+              "or": [
+                {
+                  "in": [
+                    "ARTERY",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "PORTAL",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "VENOUS",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "DELAY",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "POST",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "ANGIO",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "BR",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "ARTERIAL",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "and": [
+                    {
+                      "or": [
+                        {
+                          "in": [
+                            "CE",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        },
+                        {
+                          "in": [
+                            "CONTRAST",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "nor": [
+                        {
+                          "in": [
+                            "NON",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        },
+                        {
+                          "in": [
+                            "PRE",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": 5,
+    "app_name": "ClariCardio",
+    "description": "Fully automated analysis for cardiovascular risk",
+    "requirements": "CT, Chest/Cardiac/Heart, Non-contrast, Axial, FBP (recommended) or IR, Low-dose",
+    "json_logic": {
+      "and": [
+        {
+          "==": [
+            {
+              "var": "Modality"
+            },
+            "CT"
+          ]
+        },
+        {
+          "==": [
+            {
+              "var": "SOPClassUID"
+            },
+            "1.2.840.10008.5.1.4.1.1.2"
+          ]
+        },
+        {
+          "in": [
+            "AXIAL",
+            {
+              "var": "ImageType"
+            }
+          ]
+        },
+        {
+          "not_in": [
+            "Clari",
+            {
+              "var": "SeriesDescription"
+            }
+          ]
+        },
+        {
+          "nor": [
+            {
+              "and": [
+                {
+                  "var": "ContrastBolusAgent"
+                },
+                {
+                  "!=": [
+                    {
+                      "var": "ContrastBolusAgent"
+                    },
+                    "No"
+                  ]
+                }
+              ]
+            },
+            {
+              "var": "ContrastBolusRoute"
+            },
+            {
+              "or": [
+                {
+                  "in": [
+                    "ARTERY",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "PORTAL",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "VENOUS",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "DELAY",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "POST",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "ANGIO",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "BR",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "ARTERIAL",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "and": [
+                    {
+                      "or": [
+                        {
+                          "in": [
+                            "CE",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        },
+                        {
+                          "in": [
+                            "CONTRAST",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "nor": [
+                        {
+                          "in": [
+                            "NON",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        },
+                        {
+                          "in": [
+                            "PRE",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": 6,
+    "app_name": "ClariPulmo",
+    "description": "Fully Automated AI-Powered 3D Reporting Solution for LDCT Lung Images",
+    "requirements": "CT, Chest, Non-contrast, Axial, FBP (recommended) or IR, Low-dose",
+    "supports_config": true,
+    "denoise_on_default": true,
+    "json_logic": {
+      "and": [
+        {
+          "==": [
+            {
+              "var": "Modality"
+            },
+            "CT"
+          ]
+        },
+        {
+          "==": [
+            {
+              "var": "SOPClassUID"
+            },
+            "1.2.840.10008.5.1.4.1.1.2"
+          ]
+        },
+        {
+          "in": [
+            "AXIAL",
+            {
+              "var": "ImageType"
+            }
+          ]
+        },
+        {
+          "not_in": [
+            "Clari",
+            {
+              "var": "SeriesDescription"
+            }
+          ]
+        },
+        {
+          "nor": [
+            {
+              "and": [
+                {
+                  "var": "ContrastBolusAgent"
+                },
+                {
+                  "!=": [
+                    {
+                      "var": "ContrastBolusAgent"
+                    },
+                    "No"
+                  ]
+                }
+              ]
+            },
+            {
+              "var": "ContrastBolusRoute"
+            },
+            {
+              "or": [
+                {
+                  "in": [
+                    "ARTERY",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "PORTAL",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "VENOUS",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "DELAY",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "POST",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "ANGIO",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "BR",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "ARTERIAL",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "and": [
+                    {
+                      "or": [
+                        {
+                          "in": [
+                            "CE",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        },
+                        {
+                          "in": [
+                            "CONTRAST",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "nor": [
+                        {
+                          "in": [
+                            "NON",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        },
+                        {
+                          "in": [
+                            "PRE",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": 7,
+    "app_name": "ClariAdipo",
+    "description": "AI-Powered Abdomen Fat Analysis - Prediction of the Onset of  Metabolic Syndrome",
+    "requirements": "CT, Abdomen, Non-contrast, Axial, FBP (recommended) or IR, Low-dose",
+    "json_logic": {
+      "and": [
+        {
+          "==": [
+            {
+              "var": "Modality"
+            },
+            "CT"
+          ]
+        },
+        {
+          "==": [
+            {
+              "var": "SOPClassUID"
+            },
+            "1.2.840.10008.5.1.4.1.1.2"
+          ]
+        },
+        {
+          "in": [
+            "AXIAL",
+            {
+              "var": "ImageType"
+            }
+          ]
+        },
+        {
+          "not_in": [
+            "Clari",
+            {
+              "var": "SeriesDescription"
+            }
+          ]
+        },
+        {
+          "nor": [
+            {
+              "and": [
+                {
+                  "var": "ContrastBolusAgent"
+                },
+                {
+                  "!=": [
+                    {
+                      "var": "ContrastBolusAgent"
+                    },
+                    "No"
+                  ]
+                }
+              ]
+            },
+            {
+              "var": "ContrastBolusRoute"
+            },
+            {
+              "or": [
+                {
+                  "in": [
+                    "ARTERY",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "PORTAL",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "VENOUS",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "DELAY",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "POST",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "ANGIO",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "BR",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "ARTERIAL",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "and": [
+                    {
+                      "or": [
+                        {
+                          "in": [
+                            "CE",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        },
+                        {
+                          "in": [
+                            "CONTRAST",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "nor": [
+                        {
+                          "in": [
+                            "NON",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        },
+                        {
+                          "in": [
+                            "PRE",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": 8,
+    "app_name": "ClariHepato",
+    "description": "AI-Powered non-alcoholic fatty liver analysis solution",
+    "requirements": "CT, Abdomen, Non-contrast, Axial, FBP (recommended) or IR, Low-dose",
+    "json_logic": {
+      "and": [
+        {
+          "==": [
+            {
+              "var": "Modality"
+            },
+            "CT"
+          ]
+        },
+        {
+          "==": [
+            {
+              "var": "SOPClassUID"
+            },
+            "1.2.840.10008.5.1.4.1.1.2"
+          ]
+        },
+        {
+          "in": [
+            "AXIAL",
+            {
+              "var": "ImageType"
+            }
+          ]
+        },
+        {
+          "not_in": [
+            "Clari",
+            {
+              "var": "SeriesDescription"
+            }
+          ]
+        },
+        {
+          "nor": [
+            {
+              "and": [
+                {
+                  "var": "ContrastBolusAgent"
+                },
+                {
+                  "!=": [
+                    {
+                      "var": "ContrastBolusAgent"
+                    },
+                    "No"
+                  ]
+                }
+              ]
+            },
+            {
+              "var": "ContrastBolusRoute"
+            },
+            {
+              "or": [
+                {
+                  "in": [
+                    "ARTERY",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "PORTAL",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "VENOUS",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "DELAY",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "POST",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "ANGIO",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "BR",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "ARTERIAL",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "and": [
+                    {
+                      "or": [
+                        {
+                          "in": [
+                            "CE",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        },
+                        {
+                          "in": [
+                            "CONTRAST",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "nor": [
+                        {
+                          "in": [
+                            "NON",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        },
+                        {
+                          "in": [
+                            "PRE",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": 9,
+    "app_name": "ClariSarco",
+    "description": "AI-Powered Abdominal Muscle Analysis for Sacropenia & Myosteatosis",
+    "requirements": "CT, Abdomen, Non-contrast, Axial, FBP (recommended) or IR, Low-dose",
+    "json_logic": {
+      "and": [
+        {
+          "==": [
+            {
+              "var": "Modality"
+            },
+            "CT"
+          ]
+        },
+        {
+          "==": [
+            {
+              "var": "SOPClassUID"
+            },
+            "1.2.840.10008.5.1.4.1.1.2"
+          ]
+        },
+        {
+          "in": [
+            "AXIAL",
+            {
+              "var": "ImageType"
+            }
+          ]
+        },
+        {
+          "not_in": [
+            "Clari",
+            {
+              "var": "SeriesDescription"
+            }
+          ]
+        },
+        {
+          "nor": [
+            {
+              "and": [
+                {
+                  "var": "ContrastBolusAgent"
+                },
+                {
+                  "!=": [
+                    {
+                      "var": "ContrastBolusAgent"
+                    },
+                    "No"
+                  ]
+                }
+              ]
+            },
+            {
+              "var": "ContrastBolusRoute"
+            },
+            {
+              "or": [
+                {
+                  "in": [
+                    "ARTERY",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "PORTAL",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "VENOUS",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "DELAY",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "POST",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "ANGIO",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "BR",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "ARTERIAL",
+                    {
+                      "var": "SeriesDescription"
+                    }
+                  ]
+                },
+                {
+                  "and": [
+                    {
+                      "or": [
+                        {
+                          "in": [
+                            "CE",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        },
+                        {
+                          "in": [
+                            "CONTRAST",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "nor": [
+                        {
+                          "in": [
+                            "NON",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        },
+                        {
+                          "in": [
+                            "PRE",
+                            {
+                              "var": "SeriesDescription"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": 10,
+    "app_name": "ClariQCT",
+    "description": "Bone Mineral Density for Osteoporosis",
+    "requirements": "CT, Spine/Chest/Abdomen, Non-contrast, Axial, FBP (recommended) or IR, Low-dose",
+    "json_logic": {
+      "and": [
+        {
+          "==": [
+            {
+              "var": "Modality"
+            },
+            "CT"
+          ]
+        },
+        {
+          "==": [
+            {
+              "var": "SOPClassUID"
+            },
+            "1.2.840.10008.5.1.4.1.1.2"
+          ]
+        },
+        {
+          "in": [
+            "AXIAL",
+            {
+              "var": "ImageType"
+            }
+          ]
+        },
+        {
+          "not_in": [
+            "Clari",
+            {
+              "var": "SeriesDescription"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": 11,
+    "app_name": "ClariVBA",
+    "description": "Vertebral body analysis for vertebral compression fracture",
+    "requirements": "CT, Spine/Chest/Abdomen, Non-contrast, Axial/Sagittal, FBP (recommended) or IR, Low-dose",
+    "json_logic": {
+      "and": [
+        {
+          "==": [
+            {
+              "var": "Modality"
+            },
+            "CT"
+          ]
+        },
+        {
+          "==": [
+            {
+              "var": "SOPClassUID"
+            },
+            "1.2.840.10008.5.1.4.1.1.2"
+          ]
+        },
+        {
+          "not_in": [
+            "Clari",
+            {
+              "var": "SeriesDescription"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": 12,
+    "app_name": "ClariSIGMAM",
+    "description": "AI-Powered Breast Density Measurement Solution",
+    "requirements": "Mammography(FFDM), LCC/RCC/LMLO/RMLO",
+    "accept_multiple_series": true
+  },
+  {
+    "id": 13,
+    "app_name": "ClariPET-CT",
+    "description": "PET Denoising and Scan-time Reduction Solution",
+    "requirements": "PET, Axial",
+    "supports_config": false,
+    "json_logic": {
+      "and": [
+        {
+          "==": [
+            {
+              "var": "Modality"
+            },
+            "PT"
+          ]
+        },
+        {
+          "==": [
+            {
+              "var": "SOPClassUID"
+            },
+            "1.2.840.10008.5.1.4.1.1.128"
+          ]
+        },
+        {
+          "not_in": [
+            "Clari",
+            {
+              "var": "SeriesDescription"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

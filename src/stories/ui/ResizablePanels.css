@@ -1,0 +1,56 @@
+.work-list-container {
+  display: flex;
+  height: 100vh;
+}
+
+.work-list-left,
+.work-list-right {
+  padding: 16px;
+  background-color: #ffffff;
+  color: #ddd;
+  height: 100%;
+  overflow: auto;
+  /* box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); */
+}
+
+h2 {
+  font-size: 1.5em;
+  color: #000000;
+}
+
+p {
+  color: #aaa;
+}
+
+/* PanelResizeHandle 스타일 */
+.panel-resize-handle {
+  background: linear-gradient(45deg, #333, #111);
+  width: 8px;
+  cursor: ew-resize;
+  position: relative;
+  transition: background 0.3s ease-in-out;
+}
+
+/* PanelResizeHandle Hover 효과 */
+.panel-resize-handle:hover {
+  background: linear-gradient(45deg, #444, #222);
+}
+
+/* 애니메이션 추가 */
+.panel-resize-handle::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 4px;
+  height: 20px;
+  background-color: #ddd;
+  border-radius: 2px;
+  opacity: 0;
+  transition: opacity 0.3s ease-in-out;
+}
+
+.panel-resize-handle:hover::before {
+  opacity: 1;
+}

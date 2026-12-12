@@ -1,0 +1,115 @@
+:root {
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-width: 100vw;
+  min-height: 100vh;
+}
+
+.poppins-semibold {
+  font-family: "Poppins", system-ui;
+  font-weight: 600;
+  font-style: normal;
+}
+
+* {
+  font-family: "Poppins", system-ui !important;
+  font-weight: 600 !important;
+}
+
+img {
+  vertical-align: middle;
+}
+
+/* antd skeleton 임시 수정 */
+.ant-skeleton-title {
+  background-color: #3f4859 !important;
+}
+
+.ant-skeleton-avatar {
+  background-color: #3f4859 !important;
+  width: 50px !important;
+  height: 50px !important;
+  margin-top: 5px !important;
+}
+
+.ant-skeleton-content {
+  transform: translate(0px, -45px);
+}
+
+.ant-skeleton-paragraph > li {
+  background-color: #3f4859 !important;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+img[alt="In Progress"] {
+  animation-name: spin;
+  animation-duration: 1000ms;
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+}
+
+button:hover {
+  opacity: 0.8;
+}
+
+select:hover {
+  opacity: 0.8;
+}
+
+
+.blink {
+  animation: blink-animation 1s;
+  animation-iteration-count: 3;
+}
+
+@keyframes blink-animation {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.panel-resize-verticalHandle {
+  background-color: #141b26;
+  width: 100%;
+  height: 6px;
+  cursor: ew-resize;
+  position: relative;
+  transition: background 0.3s ease-in-out;
+}
+
+.panel-resize-verticalHandle::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 20px;
+  height: 5px;
+  background-color: #acafb8;
+  border-radius: 2px;
+  opacity: 1;
+  z-index: 1;
+}
+
+.panel-resize-verticalHandle:hover {
+  background-color: #293850;
+}

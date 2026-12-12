@@ -1,0 +1,164 @@
+name: Web Portal CD
+
+on:
+  push:
+    branches: ["develop", "release", "release_eu"]
+
+env:
+  CACHED_DEPENDENCY_PATHS: |
+    ${{ github.workspace }}/node_modules
+  CACHED_BUILD_PATHS: |
+    ${{ github.workspace }}/dist
+  BUILD_CACHE_KEY: build-cache-${{ github.sha }}
+
+jobs:
+  cd_install:
+    name: CD Install Dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out current commit (${{ github.sha }})
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 21.5.0
+
+      - name: Print Branch
+        run: |
+          echo "github.head_ref: ${{ github.head_ref }}"
+          echo "github.base_ref: ${{ github.base_ref }}"
+          echo "github.ref: ${{ github.ref }}"
+          echo "github.ref_name: ${{ github.ref_name }}"
+          echo "github.workflow_ref: ${{ github.workflow_ref }}"
+
+      - name: Compute dependency cache key
+        id: compute_lockfile_hash
+        run: echo "hash=${{ hashFiles('yarn.lock', 'package.json') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Check dependency cache
+        uses: actions/cache@v4
+        id: cache_dependencies
+        with:
+          path: ${{ env.CACHED_DEPENDENCY_PATHS }}
+          key: ${{ steps.compute_lockfile_hash.outputs.hash }}
+
+      - name: Install dependencies
+        if: steps.cache_dependencies.outputs.cache-hit != 'true'
+        run: |
+          npm cache verify
+          npm install
+    outputs:
+      dependency_cache_key: ${{ steps.compute_lockfile_hash.outputs.hash }}
+
+  cd_build:
+    name: CD Build
+    needs: cd_install
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.ref == 'refs/heads/release_eu' && 'EU_PROD' || github.ref == 'refs/heads/release' && 'KR_PROD' || 'KR_DEV' }}
+
+    steps:
+      - name: Check out current commit (${{ github.sha }})
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 21.5.0
+
+      - name: Check dependency cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.CACHED_DEPENDENCY_PATHS }}
+          key: ${{ needs.cd_install.outputs.dependency_cache_key }}
+
+      - name: Check build cache
+        uses: actions/cache@v4
+        id: cache_built_packages
+        with:
+          path: ${{ env.CACHED_BUILD_PATHS }}
+          key: ${{ env.BUILD_CACHE_KEY }}
+
+      - name: Build packages
+        if: steps.cache_built_packages.outputs.cache-hit != 'true'
+        run: |
+          echo "VITE_WEB_BASE_PATH=${{ vars.VITE_WEB_BASE_PATH }}
+          VITE_VIEWER_BASE_URL=${{ vars.VITE_VIEWER_BASE_URL }}
+          VITE_API_BASE_URL=${{ vars.VITE_API_BASE_URL }}
+          VITE_OIDC_REDIRECT_URI=${{ vars.VITE_OIDC_REDIRECT_URI }}
+          VITE_OIDC_AUTHORITY=${{ vars.VITE_OIDC_AUTHORITY }}
+          VITE_OIDC_CLIENT_ID=${{ vars.VITE_OIDC_CLIENT_ID }}" > .env
+          npm cache verify
+          npm run build
+    outputs:
+      dependency_cache_key: ${{ needs.cd_install.outputs.dependency_cache_key }}
+
+  cd_deploy:
+    name: CD Deploy
+    runs-on: ubuntu-latest
+    needs: cd_build
+    environment:
+      name: ${{ github.ref == 'refs/heads/release_eu' && 'EU_PROD' || github.ref == 'refs/heads/release' && 'KR_PROD' || 'KR_DEV' }}
+
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+      issues: write
+
+    steps:
+      - name: Check out current commit (${{ github.sha }})
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 21.5.0
+
+      - name: Check dependency cache
+        uses: actions/cache@v3
+        with:
+          path: ${{ env.CACHED_DEPENDENCY_PATHS }}
+          key: ${{ needs.cd_build.outputs.dependency_cache_key }}
+
+      - name: Check build cache
+        uses: actions/cache@v3
+        with:
+          path: ${{ env.CACHED_BUILD_PATHS }}
+          key: ${{ env.BUILD_CACHE_KEY }}
+
+      - name: Authenticate to Google Cloud
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.IDENTITY_PROVIDER }}
+          service_account: ${{ vars.SERVICE_ACCOUNT }}
+          token_format: access_token
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          version: ">= 363.0.0"
+
+      - name: Use gcloud CLI
+        run: gcloud info
+
+      - name: Upload build files to GCS
+        run: |
+          gsutil -m cp -r ${{ github.workspace }}/dist/* ${{ vars.GCS_BACKUP_BUCKET }}/${{ github.sha }}/
+          if gsutil ls "${{ vars.GCS_DEPLOY_BUCKET }}/" | grep -q 'gs://'; then
+            gsutil rm -a ${{ vars.GCS_DEPLOY_BUCKET }}/**
+          fi
+          gsutil -m cp -r ${{ github.workspace }}/dist/* ${{ vars.GCS_DEPLOY_BUCKET }}
+
+      - name: Invalidate Cache
+        run: |
+          gcloud config set project ${{ vars.PROJECT_ID }}
+          gcloud compute url-maps invalidate-cdn-cache ${{ vars.LOAD_BALANCER_NAME }} --path "/" --path "/*"
