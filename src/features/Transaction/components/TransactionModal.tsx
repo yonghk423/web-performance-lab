@@ -1,8 +1,9 @@
+import { buildTransactionPayload } from "@/features/Transaction/services/buildTransactionPayload";
 import useApiClient from "@/api/ApiContainer";
 import Modal from "@/component/Modal";
 import processing from "@/assets/processing.png";
 import useStore from "@/store/store";
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useDataSourceId } from "@/hooks";
 import styled from "styled-components";
 import NewTransactionAiSolution from "./NewTransactionAiSolution";
@@ -11,6 +12,13 @@ import checkComplete from "@/assets/checkComplete.png";
 import UploadService from "@/features/Upload/services/UploadService";
 import { Alert } from "antd";
 import aiSolutions from "@/assets/aiSolutions.json";
+
+type AiSolution = (typeof aiSolutions)[number];
+interface SeriesRow {
+  studyInstanceUID: string;
+  seriesInstanceUID: string;
+  dataset: { SeriesNumber: string | number; SeriesDescription: string };
+}
 
 const TransactionModal = ({ studyInstanceUID, handleClose }) => {
   const {
@@ -22,18 +30,18 @@ const TransactionModal = ({ studyInstanceUID, handleClose }) => {
     solutionConfigs,
     setIsBulkHandlerModalOpen,
   } = useStore();
-  const [seriesList, setSeriesList] = useState([]);
-  const [selectedSeriesList, setSelectedSeriesList] = useState([]);
+  const [seriesList, setSeriesList] = useState<SeriesRow[]>([]);
+  const [selectedSeriesList, setSelectedSeriesList] = useState<string[]>([]);
   const apiClient = useApiClient();
   let { dataSourceId } = useDataSourceId();
   if (isDemo) dataSourceId = "demo";
-  const [aiSolution, setAiSolution] = useState(null);
+  const [aiSolution, setAiSolution] = useState<AiSolution | null>(null);
   const [transactionPending, setTransactionPending] = useState(false);
   const queryClient = useQueryClient(); // 추가
   const uploadService = new UploadService();
-  const [validationMessages, setValidationMessages] = useState({});
+  const [validationMessages, setValidationMessages] = useState<Record<string, string>>({});
 
-  const handleCheckboxChange = (solution) => {
+  const handleCheckboxChange = (solution: AiSolution) => {
     if (aiSolution?.id === solution.id) {
       setAiSolution(null); // 이미 선택된 상품을 다시 클릭하면 선택 해제
     } else {
@@ -41,7 +49,7 @@ const TransactionModal = ({ studyInstanceUID, handleClose }) => {
     }
   };
 
-  const handleSeriesSelect = (series) => {
+  const handleSeriesSelect = (series: SeriesRow) => {
     if (aiSolution?.accept_multiple_series === true) {
       setSelectedSeriesList((s) => {
         if (s.includes(series.seriesInstanceUID)) {
@@ -64,6 +72,7 @@ const TransactionModal = ({ studyInstanceUID, handleClose }) => {
   ) => {
     e.preventDefault();
 
+    if (!aiSolution || !selectedSeriesList.length || transactionPending) return;
     if (isDemo) return alert("Not allowed in demo mode.");
 
     try {
@@ -72,45 +81,19 @@ const TransactionModal = ({ studyInstanceUID, handleClose }) => {
         .filter((s) => selectedSeriesList.includes(s.seriesInstanceUID))
         .map((series) => {
           return {
-            level: "Series",
+            level: "Series" as const,
             study_instance_uid: series.studyInstanceUID,
             series_instance_uid: series.seriesInstanceUID,
           };
         });
 
-      const transaction = {
+      const transaction = buildTransactionPayload({
+        source: "worklist",
         input,
-        data_source_id: dataSourceId, //dev 서버로 테스트 해야 함
-        process: [
-          {
-            app_name: aiSolution.app_name,
-          },
-        ],
-      };
-      
-      // TODO: 선택할 수 있도록 변경
-      if (aiSolution.app_name === "ClariCT.AI" || aiSolution.app_name === "ClariACE") {
-        transaction.intermediate_flag = true;
-      }
-
-      const config = solutionConfigs[aiSolution.app_name];
-
-      // 디노이징이 기본값이고, 명시적으로 해제하지 않은 경우 CT.AI & 솔루션 2단 구성
-      if (
-        aiSolution.denoise_on_default &&
-        config?.denoise_processing !== false
-      ) {
-        transaction.process.unshift({ app_name: "ClariCT.AI" });
-      }
-      // config 에서 flag 삭제
-      if (config && "denoise_processing" in config) {
-        delete config.denoise_processing;
-      }
-
-      // 솔루션 설정이 있는 경우에 한하여 설정 추가
-      if (config && Object.keys(config).length > 0) {
-        transaction.process[transaction.process.length - 1].config = config;
-      }
+        dataSourceId,
+        solution: aiSolution,
+        config: solutionConfigs[aiSolution.app_name],
+      });
 
       await apiClient.post("/transactions", transaction);
 
@@ -150,7 +133,7 @@ const TransactionModal = ({ studyInstanceUID, handleClose }) => {
     const groupBySeries = studyDf.groupby(["SeriesInstanceUID"]);
 
     let seriesUIDs = Object.keys(groupBySeries.colDict);
-    let _seriesList = [];
+    const _seriesList: SeriesRow[] = [];
     seriesUIDs.forEach((uid) => {
       const thisSeries = groupBySeries.getGroup([uid]);
       const sampleRow =
@@ -272,6 +255,7 @@ const TransactionModal = ({ studyInstanceUID, handleClose }) => {
         </SelectAiTitle>
         <NewTransactionAiSolution
           aiSolution={aiSolution}
+          seriesUID={null}
           handleCheckboxChange={handleCheckboxChange}
         />
       </AiSelectionContainer>
@@ -300,6 +284,7 @@ const TransactionModal = ({ studyInstanceUID, handleClose }) => {
                           <CheckboxContainer>
                             <input
                               type="checkbox"
+                              aria-label={`Select series ${el.seriesInstanceUID}`}
                               checked={selectedSeriesList?.includes(
                                 el.seriesInstanceUID
                               )}

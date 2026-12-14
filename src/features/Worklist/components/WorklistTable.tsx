@@ -25,7 +25,7 @@ import {
   useSeriesTimestamps,
   useTransaction,
 } from "@/react-query-hook";
-import WorkListPagination from "./WorklistPagination";
+import WorkListPagination from "./WorkListPagination";
 
 const SeriesListTable = lazy(() => import("./SeriesListTable"));
 

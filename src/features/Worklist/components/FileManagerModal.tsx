@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import styled from "styled-components";
 import Modal from "@/component/Modal";
-import DownloadSearchFilter from "./DownloadSearchFilter";
 import useStore from "@/store/store";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDataSourceId } from "@/hooks";

@@ -1,6 +1,5 @@
 import React from "react";
 import styled from "styled-components";
-import { TreeNode } from "@/types/protocol";
 
 interface ProtocolTreeProps {
   isLoading: boolean;

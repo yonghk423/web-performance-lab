@@ -1,7 +1,6 @@
 import React from "react";
 import styled from "styled-components";
 import locoIcon from "../assets/logoIcon.png";
-import useColorStore from "@/store/colorStore";
 
 function Footer() {
   return (

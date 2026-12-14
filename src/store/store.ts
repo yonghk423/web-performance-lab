@@ -1,3 +1,4 @@
+import type { SolutionConfig } from "@/features/Transaction/services/transactionConfig";
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import {
@@ -7,6 +8,8 @@ import {
   RetainSafePrivateOption,
   RetainDeviceIdentOption,
 } from "@umessen/dicom-deidentifier";
+
+type ConfigMap = Record<string, SolutionConfig>;
 
 const useStore = create(
   devtools((set, get) => ({
@@ -311,25 +314,25 @@ const useStore = create(
     solutionConfigs: {},
     setSolutionConfig: (
       solutionName: string,
-      config: { denoise_strength: number; edge_strength: number }
+      config: SolutionConfig
     ) => {
-      set((s: any) => {
-        s.solutionConfigs[solutionName] = config;
-        return { solutionConfigs: s.solutionConfigs };
-      });
+      set((s: { solutionConfigs: ConfigMap }) => ({
+        solutionConfigs: { ...s.solutionConfigs, [solutionName]: config },
+      }));
     },
+
     seriesSolutionConfigs: {},
     setSeriesSolutionConfig: (
       seriesUID: string,
       solutionName: string,
-      config: { denoise_strength: number; edge_strength: number }
+      config: SolutionConfig
     ) => {
-      set((s: any) => {
-        s.seriesSolutionConfigs[seriesUID] = s.seriesSolutionConfigs[seriesUID]
-          ? { ...s.seriesSolutionConfigs[seriesUID], [solutionName]: config }
-          : { [solutionName]: config };
-        return { seriesSolutionConfigs: s.seriesSolutionConfigs };
-      });
+      set((s: { seriesSolutionConfigs: Record<string, ConfigMap> }) => ({
+        seriesSolutionConfigs: {
+          ...s.seriesSolutionConfigs,
+          [seriesUID]: { ...s.seriesSolutionConfigs[seriesUID], [solutionName]: config },
+        },
+      }));
     },
 
     worklistAutoRefresh: undefined,

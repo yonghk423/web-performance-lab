@@ -1,28 +1,26 @@
+import type { ConfigProps, SolutionConfig } from "../services/transactionConfig";
 import { Switch } from "antd";
 import React, { useEffect, useState } from "react";
 import styled from "styled-components";
 
-const ConfigClariMetabo: React.FC = ({ setGetConfig, config }) => {
+const ConfigClariMetabo: React.FC<ConfigProps> = ({ setGetConfig, config }) => {
   const [applyDenoise, setApplyDenoise] = useState<boolean>(true);
   const [isBodyTiltingCompensation, setIsBodyTiltingCompensation] =
     useState<boolean>(false);
 
   useEffect(() => {
-    if (config) {
-      if (!config.denoise_processing) {
-        setApplyDenoise(false);
-      }
-    }
+    setApplyDenoise(config?.denoise_processing !== false);
+    setIsBodyTiltingCompensation(config?.is_body_tilting_compensation ?? false);
   }, [config]);
 
   useEffect(() => {
     setGetConfig(() => () => {
-      const config = {};
+      const config: SolutionConfig = {};
       config.denoise_processing = applyDenoise;
       config.is_body_tilting_compensation = isBodyTiltingCompensation;
       return config;
     });
-  }, [isBodyTiltingCompensation, applyDenoise]);
+  }, [setGetConfig, isBodyTiltingCompensation, applyDenoise]);
 
   return (
     <ConfigContainer>

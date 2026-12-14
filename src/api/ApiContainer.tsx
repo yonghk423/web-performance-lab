@@ -3,8 +3,10 @@ import { useAuth } from "react-oidc-context";
 import { useEffect } from "react";
 import useStore from "@/store/store";
 
+export const apiBaseURL = import.meta.env.VITE_API_BASE_URL;
+
 const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL,
+  baseURL: apiBaseURL,
 });
 
 const useApiClient = () => {

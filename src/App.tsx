@@ -19,7 +19,7 @@ import { createGlobalStyle, ThemeProvider } from "styled-components";
 import { lightTheme, darkTheme } from "@/themes/Themes";
 import Worklist from "./pages/Worklist";
 import RootLayout from "./component/RootLayout.tsx";
-import useColorStore from "./store/colorStore.ts";
+import useColorStore from "./store/ColorStore.ts";
 import { message } from "antd";
 import useStore from "./store/store.ts";
 

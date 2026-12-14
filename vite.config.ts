@@ -13,7 +13,7 @@ export default defineConfig({
   plugins: [
     react(),
     visualizer({
-      open: true,
+      open: !process.env.CI,
     }),
   ],
   resolve: {

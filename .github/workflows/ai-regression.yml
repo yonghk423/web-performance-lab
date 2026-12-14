@@ -1,0 +1,33 @@
+name: AI transaction regression
+
+on:
+  pull_request:
+  push:
+    branches: [perf/baseline, develop, release, release_eu]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ai-regression:
+    name: AI regression
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Reject new TypeScript errors across src
+        run: npm run check:types
+      - name: Check AI settings, request payloads and coverage
+        run: npm run check:ai
+      - name: Exercise Worklist with local fixtures
+        run: npm run test:ai:e2e
+      - name: Verify production bundle
+        run: npm run build

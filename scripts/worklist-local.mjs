@@ -5,9 +5,9 @@ import { createServer as createViteServer } from "vite";
 import { instances, series, timestamps, transactions } from "./worklist-fixtures.mjs";
 
 const host = "127.0.0.1";
-const webPort = 1212;
+const webPort = Number(process.env.WORKLIST_PORT ?? 1212);
 const apiPrefix = "/__worklist_api";
-const webOrigin = `http://${host}:${webPort}`;
+export const webOrigin = `http://${host}:${webPort}`;
 const dataSource = { id: "local-worklist", name: "Local test data", label: "Local test data" };
 const dicomPath = `/dicomWeb/${dataSource.id}`;
 const thumbnail = await readFile(new URL("../src/assets/seriesImage.png", import.meta.url));
@@ -97,7 +97,7 @@ try {
 
 console.log(`Local worklist: ${webOrigin}/worklist`);
 
-const stop = async () => {
+export const stop = async () => {
   api.close();
   await vite.close();
 };

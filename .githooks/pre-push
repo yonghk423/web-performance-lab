@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+
+# Check each outgoing branch tip, even if there are uncommitted fixes locally.
+root=$(git rev-parse --show-toplevel)
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/portal-ai.XXXXXXXX")
+trap 'rm -rf "$scratch"' EXIT
+trap 'exit 1' HUP INT TERM
+while read -r local_ref oid remote_ref remote_oid; do
+  case "$remote_ref" in refs/heads/*) ;; *) continue ;; esac
+  [ "$local_ref" != "(delete)" ] || continue
+  [ ! -d "$scratch/$oid" ] || continue
+  echo "Checking AI transactions for $remote_ref ($oid)"
+  mkdir "$scratch/$oid"
+  git archive --format=tar "$oid" > "$scratch/source.tar"
+  tar -xf "$scratch/source.tar" -C "$scratch/$oid"
+  ln -s "$root/node_modules" "$scratch/$oid/node_modules"
+  if ! (cd "$scratch/$oid" && npm run check:types </dev/null && npm run check:ai </dev/null); then
+    echo "Push blocked. Fix AI checks and commit the changes before retrying." >&2
+    exit 1
+  fi
+done

@@ -1,7 +1,7 @@
 import React, { Suspense, useEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
 import styled, { ThemeProvider } from "styled-components";
-import useColorStore from "@/store/colorStore";
+import useColorStore from "@/store/ColorStore";
 import Header from "./Header";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "react-oidc-context";

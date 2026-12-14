@@ -1,13 +1,15 @@
-import { Switch } from "antd";
+import type { ConfigProps, SolutionConfig, Threshold } from "../services/transactionConfig";
+import { ColorPicker, Switch } from "antd";
 import React, { useEffect, useState } from "react";
 import styled from "styled-components";
-import { ColorPicker } from "antd";
 
-interface ClariPulmoConfig {
-  max: string;
-  min: string;
-  name: string;
-  color: [number, number, number];
+type ClariPulmoConfig = Omit<Threshold, "min" | "max"> & {
+  min: string | number;
+  max: string | number;
+};
+
+function numericThreshold(value: ClariPulmoConfig): Threshold {
+  return { ...value, min: Number(value.min), max: Number(value.max) };
 }
 
 const laaDefaultValue: ClariPulmoConfig = {
@@ -29,7 +31,7 @@ const haa2DefaultValue: ClariPulmoConfig = {
   color: [255, 0, 0],
 };
 
-const ConfigClariPulmo: React.FC = ({ setGetConfig, config }) => {
+const ConfigClariPulmo: React.FC<ConfigProps> = ({ setGetConfig, config }) => {
   const [applyDenoise, setApplyDenoise] = useState<boolean>(true);
   const [useDefault, setUseDefault] = useState<boolean>(true);
   const [laa, setLaa] = useState<ClariPulmoConfig>(laaDefaultValue);
@@ -40,7 +42,7 @@ const ConfigClariPulmo: React.FC = ({ setGetConfig, config }) => {
     if (config?.denoise_processing === false) {
       setApplyDenoise(false);
     }
-    if (config?.laa) {
+    if (config?.laa && config.haa_1 && config.haa_2) {
       setUseDefault(false);
       setLaa(config.laa);
       setHaa1(config.haa_1);
@@ -50,20 +52,16 @@ const ConfigClariPulmo: React.FC = ({ setGetConfig, config }) => {
 
   useEffect(() => {
     setGetConfig(() => () => {
-      const config = {};
+      const config: SolutionConfig = {};
       config.denoise_processing = applyDenoise;
       if (!useDefault) {
-        config.laa = laa;
-        config.haa_1 = haa1;
-        config.haa_2 = haa2;
-        [config.laa, config.haa_1, config.haa_2].forEach((c) => {
-          c.min = Number(c.min);
-          c.max = Number(c.max);
-        });
+        config.laa = numericThreshold(laa);
+        config.haa_1 = numericThreshold(haa1);
+        config.haa_2 = numericThreshold(haa2);
       }
       return config;
     });
-  }, [laa, haa1, haa2, useDefault, applyDenoise]);
+  }, [setGetConfig, laa, haa1, haa2, useDefault, applyDenoise]);
 
   return (
     <ConfigContainer>

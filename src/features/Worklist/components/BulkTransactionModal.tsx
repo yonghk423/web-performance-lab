@@ -1,3 +1,4 @@
+import { buildTransactionPayload } from "@/features/Transaction/services/buildTransactionPayload";
 import React, { useState } from "react";
 import styled from "styled-components";
 import { useQueryClient } from "@tanstack/react-query";
@@ -51,7 +52,7 @@ const BulkTransactionModal: React.FC<BulkTransactionModalProps> = ({
 
       // 선택된 시리즈들을 개별 데이터로 수집하되, 제한된 UID는 제외
       const selectedSeriesData: Array<{
-        level: string;
+        level: "Series";
         study_instance_uid: string;
         series_instance_uid: string;
       }> = [];
@@ -69,7 +70,7 @@ const BulkTransactionModal: React.FC<BulkTransactionModalProps> = ({
           );
           if (series) {
             selectedSeriesData.push({
-              level: "Series",
+              level: "Series" as const,
               study_instance_uid: series.StudyInstanceUID,
               series_instance_uid: series.SeriesInstanceUID,
             });
@@ -89,44 +90,13 @@ const BulkTransactionModal: React.FC<BulkTransactionModalProps> = ({
 
       // 각 시리즈마다 개별 트랜잭션 요청
       const transactionPromises = selectedSeriesData.map(async (seriesData) => {
-        const transaction: any = {
-          input: [seriesData], // 하나의 시리즈만 포함
-          data_source_id: dataSourceId,
-          process: [
-            {
-              app_name: selectedAiSolution.app_name,
-            },
-          ],
-        };
-
-        // TODO: 선택할 수 있도록 변경
-        // if (selectedAiSolution.app_name === "ClariCT.AI" || selectedAiSolution.app_name === "ClariCT.ACE") {
-        //   transaction.intermediate_flag = true;
-        // }
-
-        const config = solutionConfigs[selectedAiSolution.app_name];
-
-        // 디노이징이 기본값이고, 명시적으로 해제하지 않은 경우 CT.AI & 솔루션 2단 구성
-        if (
-          selectedAiSolution.denoise_on_default &&
-          config?.denoise_processing !== false
-        ) {
-          transaction.process.unshift({ app_name: "ClariCT.AI" });
-        }
-
-        // config 복사본 생성 (각 요청마다 독립적으로 처리)
-        const configCopy = config ? { ...config } : null;
-
-        // config 에서 flag 삭제
-        if (configCopy && "denoise_processing" in configCopy) {
-          delete configCopy.denoise_processing;
-        }
-
-        // 솔루션 설정이 있는 경우에 한하여 설정 추가
-        if (configCopy && Object.keys(configCopy).length > 0) {
-          transaction.process[transaction.process.length - 1].config =
-            configCopy;
-        }
+        const transaction = buildTransactionPayload({
+          source: "bulk",
+          input: [seriesData],
+          dataSourceId,
+          solution: selectedAiSolution,
+          config: solutionConfigs[selectedAiSolution.app_name],
+        });
 
         return apiClient.post("/transactions", transaction);
       });

@@ -1,74 +1,52 @@
+import type { ConfigProps, SolutionConfig } from "../services/transactionConfig";
 import { Switch } from "antd";
 import React, { useEffect, useState } from "react";
 import styled from "styled-components";
 
-const denoiseLevelTable = [
-  { label: 10, strength: 1 },
-  { label: 9, strength: 0.9 },
-  { label: 8, strength: 0.85 },
-  { label: 7, strength: 0.8 },
-  { label: 6, strength: 0.75 },
-  { label: 5, strength: 0.7 },
-  { label: 4, strength: 0.65 },
-  { label: 3, strength: 0.6 },
-  { label: 2, strength: 0.55 },
-  { label: 1, strength: 0.5 },
-  { label: 0, strength: 0 },
-];
+import { denoiseStrengths, formatStrength, strengthLevel } from "../services/transactionConfig";
 
-const ConfigClariACE: React.FC = ({ setGetConfig, config }) => {
+const ConfigClariACE: React.FC<ConfigProps> = ({ setGetConfig, config }) => {
   const [applyDenoise, setApplyDenoise] = useState<boolean>(true);
   const [denoiseDefault, setDenoiseDefault] = useState<boolean>(true);
   const [denoiseLevel, setDenoiseLevel] = useState<number | undefined>(10);
   const [edgeDefault, setEdgeDefault] = useState<boolean>(true);
   const [edgeStrength, setEdgeStrength] = useState<number | undefined>(0);
   const [boostDefault, setBoostDefault] = useState<boolean>(true);
-  const [boostStrength, setBoostStrength] = useState<number>(undefined);
+  const [boostStrength, setBoostStrength] = useState<number>();
 
   useEffect(() => {
     if (config) {
-      if (!config.denoise_processing) {
-        setApplyDenoise(false);
-      } else {
-        if (config.denoise_strength !== undefined) {
-          setDenoiseDefault(false);
-          setDenoiseLevel(
-            denoiseLevelTable.find(
-              (level) => level.strength == config.denoise_strength
-            )?.label
-          );
-        }
+      setApplyDenoise(config.denoise_processing !== false);
+      if (config.denoise_strength !== undefined) {
+        setDenoiseDefault(false);
+        setDenoiseLevel(strengthLevel(config.denoise_strength));
       }
       if (config.edge_strength !== undefined) {
         setEdgeDefault(false);
-        setEdgeStrength(config.edge_strength * 10);
+        setEdgeStrength(Number(config.edge_strength) * 10);
       }
       if (config.boost_strength !== undefined) {
         setBoostDefault(false);
-        setBoostStrength(config.boost_strength * 10);
+        setBoostStrength(Number(config.boost_strength) * 10);
       }
     }
   }, [config]);
 
   useEffect(() => {
     setGetConfig(() => () => {
-      const config = {};
+      const config: SolutionConfig = {};
       config.denoise_processing = applyDenoise;
-      if (applyDenoise) {
-        if (!denoiseDefault && denoiseLevel !== undefined)
-          config.denoise_strength = denoiseLevelTable.find(
-            (level) => level.label == denoiseLevel
-          )?.strength;
-      } else {
-        delete config.denoise_strength;
+      if (applyDenoise && !denoiseDefault && denoiseLevel !== undefined) {
+        config.denoise_strength = denoiseStrengths[denoiseLevel];
       }
       if (!edgeDefault && edgeStrength !== undefined)
-        config.edge_strength = (Number(edgeStrength) * 0.1).toPrecision(1);
+        config.edge_strength = formatStrength(edgeStrength);
       if (!boostDefault && boostStrength !== undefined)
-        config.boost_strength = (Number(boostStrength) * 0.1).toPrecision(1);
+        config.boost_strength = formatStrength(boostStrength);
       return config;
     });
   }, [
+    setGetConfig,
     boostStrength,
     boostDefault,
     applyDenoise,
@@ -135,7 +113,7 @@ const ConfigClariACE: React.FC = ({ setGetConfig, config }) => {
         {!boostDefault && (
           <>
             <label>
-              value: {boostDefault ? "Default" : String(boostStrength)}
+              value: {boostDefault ? "Default" : boostStrength ?? "Default"}
             </label>
             <input
               disabled={boostDefault}
@@ -143,7 +121,7 @@ const ConfigClariACE: React.FC = ({ setGetConfig, config }) => {
               min={0}
               max={10}
               step={1}
-              value={boostStrength}
+              value={boostStrength ?? ""}
               onChange={(e) => setBoostStrength(Number(e.target.value))}
             />
           </>

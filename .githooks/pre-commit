@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+
+# Fast feedback for edits to AI settings. Pre-push verifies the committed tree.
+if ! git diff --cached --quiet -- src/features/Transaction/services \
+  'src/features/Transaction/components/ConfigClari*.tsx' tests/ai; then
+  npm run lint:ai
+fi

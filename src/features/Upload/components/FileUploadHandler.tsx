@@ -1,8 +1,9 @@
+import { buildTransactionPayload } from "@/features/Transaction/services/buildTransactionPayload";
 import React, { useEffect } from "react";
 import styled from "styled-components";
 import { api } from "dicomweb-client";
 import { useAuth } from "react-oidc-context";
-import useApiClient from "@/api/ApiContainer";
+import useApiClient, { apiBaseURL } from "@/api/ApiContainer";
 import { useQueryClient } from "@tanstack/react-query";
 import uploadButtonIcon from "@/assets/uploadButtonIcon.png";
 import useStore from "@/store/store";
@@ -51,7 +52,7 @@ const FileUploadHandler = ({ onAIBatchClick }) => {
     setIsUploading(true);
 
     const client = new api.DICOMwebClient({
-      url: `${import.meta.env.VITE_API_BASE_URL}/dicomWeb/${dataSourceId}`,
+      url: `${apiBaseURL}/dicomWeb/${dataSourceId}`,
       singlepart: true,
       headers: {
         Authorization: `Bearer ${
@@ -180,7 +181,7 @@ const FileUploadHandler = ({ onAIBatchClick }) => {
         dataset = DicomMetaDictionary.naturalizeDataset(dataset.dict);
         const input = [
           {
-            level: "Series",
+            level: "Series" as const,
             series_instance_uid: dataset.SeriesInstanceUID,
             study_instance_uid: dataset.StudyInstanceUID,
           },
@@ -192,7 +193,7 @@ const FileUploadHandler = ({ onAIBatchClick }) => {
             .filter((s) => s.StudyInstanceUID == series.StudyInstanceUID)
             .forEach((s) =>
               input.push({
-                level: "Series",
+                level: "Series" as const,
                 series_instance_uid: isDeidentify
                   ? deidentifiedFiles[s.dataset.SOPInstanceUID]
                       .SeriesInstanceUID
@@ -204,39 +205,14 @@ const FileUploadHandler = ({ onAIBatchClick }) => {
             );
         }
 
-        let process = [{ app_name: theSolution }];
-        const seriesConfig =
-          seriesSolutionConfigs[series.SeriesInstanceUID]?.[theSolution];
-        const config = seriesConfig
-          ? seriesConfig
-          : solutionConfigs[theSolution];
-
-        // 디노이징이 기본값이고, 명시적으로 해제하지 않은 경우 CT.AI & 솔루션 2단 구성
-        if (
-          uploadSeriesAISolution[series.SeriesInstanceUID].denoise_on_default &&
-          config?.denoise_processing !== false
-        ) {
-          process.unshift({ app_name: "ClariCT.AI" });
-        }
-        // config 에서 flag 삭제
-        if (config && "denoise_processing" in config) {
-          delete config.denoise_processing;
-        }
-
-        // 솔루션 설정이 있는 경우에 한하여 설정 추가
-        if (config && Object.keys(config).length > 0) {
-          process[process.length - 1].config = config;
-        }
-
-        const transaction = {
+        const transaction = buildTransactionPayload({
+          source: "upload",
           input,
-          data_source_id: dataSourceId,
-          process,
-        }
-
-        if (theSolution == "ClariCT.AI" || theSolution == "ClariACE") {
-          transaction.intermediate_flag = true;
-        }
+          dataSourceId,
+          solution: uploadSeriesAISolution[series.SeriesInstanceUID],
+          config: seriesSolutionConfigs[series.SeriesInstanceUID]?.[theSolution]
+            ?? solutionConfigs[theSolution],
+        });
 
         const solutionResponse = await apiClient
           .post("/transactions", transaction)
