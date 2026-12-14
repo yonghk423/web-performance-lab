@@ -142,7 +142,6 @@ function App() {
     setDeidentifiedFiles,
     setMessageAPI,
     uploadSeriesList,
-    uploadSelectedRowData,
   } = useStore();
 
   React.useEffect(() => {
@@ -155,10 +154,14 @@ function App() {
   }, [messageApi]);
 
   useEffect(() => {
-    if (!uploadSeriesList.length) return;
-    if (!isDeidentify) return;
-    if (!uploadSelectedRowData) return;
+    if (!uploadSeriesList.length || !isDeidentify) {
+      setDeidentifiedFiles({});
+      setIsDeidentifying(false);
+      return;
+    }
+    let cancelled = false;
     setIsDeidentifying(true);
+    setDeidentifiedFiles({});
     (async () => {
       try {
         const [
@@ -202,19 +205,25 @@ function App() {
         const deidentifierService = new DICOMDeidentifierService(
           _deidentifyOptions
         );
-        const promises = [];
-        df.$data.forEach((row) => {
-          promises.push(
-            deidentifierService
-              .deidentify(row[colIndex["file"]])
-              .then((deidFile) => {
-                _deidentifiedFiles[row[colIndex["SOPInstanceUID"]]] = deidFile;
-              })
-          );
-        });
-        await Promise.all(promises);
-        setDeidentifiedFiles(_deidentifiedFiles);
+        if (cancelled) return;
+        const rows = df.$data;
+        let nextRow = 0;
+        const processFiles = async () => {
+          while (!cancelled && nextRow < rows.length) {
+            const row = rows[nextRow++];
+            const deidFile = await deidentifierService.deidentify(row[colIndex["file"]]);
+            _deidentifiedFiles[row[colIndex["SOPInstanceUID"]]] = deidFile;
+          }
+        };
+        // Bound the number of whole-file buffers in flight.
+        await Promise.all(Array.from({ length: Math.min(4, rows.length) }, processFiles));
+        if (!cancelled) {
+          setDeidentifiedFiles(_deidentifiedFiles);
+          setIsDeidentifying(false);
+        }
       } catch (e) {
+        if (cancelled) return;
+        cancelled = true;
         console.log(e);
         messageApi.error(
           "Deidentification failed. This may be due to invalid DICOM files.",
@@ -224,6 +233,9 @@ function App() {
         setIsDeidentify(false);
       }
     })();
+    return () => {
+      cancelled = true;
+    };
   }, [uploadSeriesList, deidentifyOptions, isDeidentify]);
 
   const theme = {

@@ -296,45 +296,6 @@ const useStore = create(
     setUploadSeriesAISolutionModalOpen: (val) =>
       set({ uploadSeriesAISolutionModalOpen: val }),
 
-    uploadTotalFiles: 0,
-    setUploadTotalFiles: (prev) => {
-      prev instanceof Function
-        ? set((state) => ({ uploadTotalFiles: prev(state.uploadTotalFiles) }))
-        : set({ uploadTotalFiles: prev });
-    },
-
-    uploadValidFiles: 0,
-    setUploadValidFiles: (prev) => {
-      prev instanceof Function
-        ? set((state) => ({ uploadValidFiles: prev(state.uploadValidFiles) }))
-        : set({ uploadValidFiles: prev });
-    },
-
-    uploadInvalidFiles: 0,
-    setUploadInvalidFiles: (prev) => {
-      prev instanceof Function
-        ? set((state) => ({
-            uploadInvalidFiles: prev(state.uploadInvalidFiles),
-          }))
-        : set({ uploadInvalidFiles: prev });
-    },
-
-    uploadImageIds: [],
-    setUploadImageIds: (prev) => {
-      prev instanceof Function
-        ? set((state) => ({ uploadImageIds: prev(state.uploadImageIds) }))
-        : set({ uploadImageIds: prev });
-    },
-
-    uploadDeidImageIds: [],
-    setUploadDeidImageIds: (prev) => {
-      prev instanceof Function
-        ? set((state) => ({
-            uploadDeidImageIds: prev(state.uploadDeidImageIds),
-          }))
-        : set({ uploadDeidImageIds: prev });
-    },
-
     uploadWarnings: {},
     setUploadWarnings: (prev) => {
       prev instanceof Function

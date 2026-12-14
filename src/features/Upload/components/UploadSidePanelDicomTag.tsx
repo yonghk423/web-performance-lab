@@ -22,7 +22,7 @@ const UploadSidePanelDicomTag = ({
   dicomHeaders,
   deidDicomHeaders,
 }: UploadSidePanelDicomTagProps) => {
-  const { isDeidentify } = useStore();
+  const isDeidentify = useStore((state) => state.isDeidentify);
   // 헤더 비교 로직
   const compareHeaders = (): ComparedHeader[] => {
     if (!dicomHeaders || !deidDicomHeaders) return [];

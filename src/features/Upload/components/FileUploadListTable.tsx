@@ -1,3 +1,5 @@
+import { releaseLocalImage } from "../services/releaseLocalImage";
+import { removeImportedFiles, resetImportProgress } from "../useImportProgress";
 import React, { useState, useCallback, useEffect, useRef } from "react";
 import styled from "styled-components";
 import checkError from "@/assets/checkError.png";
@@ -23,7 +25,6 @@ cornerstoneWADOImageLoader.external.cornerstone = cornerstone;
 
 cornerstone.imageCache.setMaximumSizeBytes(1024 * 1024 * 200); // 최대 200MB
 
-const seriesThumbnailImageObjects = {};
 let lastStudyUID = "";
 
 // 테이블 컴포넌트
@@ -63,7 +64,8 @@ const FileUploadListTable = ({
   };
 
   useEffect(() => {
-    seriesList.map(async (el, index) => {
+    const thumbnails = new Map<HTMLDivElement, string>();
+    seriesList.forEach(async (el, index) => {
       const element = viewerRefs.current[index];
       if (element) {
         if (
@@ -72,20 +74,10 @@ const FileUploadListTable = ({
           cornerstone.enable(element);
         }
         try {
-          // 이미지 로드 및 캐시
-          let imageLoadObject;
-          if (el.SeriesInstanceUID in seriesThumbnailImageObjects) {
-            imageLoadObject = seriesThumbnailImageObjects[el.SeriesInstanceUID];
-          } else {
-            const imageId = cornerstoneWADOImageLoader.wadouri.fileManager.add(
-              el.file
-            );
-            imageLoadObject = await cornerstone.loadAndCacheImage(imageId);
-            // 이미지가 이미 캐시되어 있는지 확인 후 추가
-            // if (!cornerstone.imageCache.imageCache.hasOwnProperty(imageId)) {
-            //   cornerstone.imageCache.putImageLoadObject(imageId, imageLoadObject);
-            // }
-          }
+          const imageId = cornerstoneWADOImageLoader.wadouri.fileManager.add(el.file);
+          thumbnails.set(element, imageId);
+          const imageLoadObject = await cornerstone.loadAndCacheImage(imageId);
+          if (!thumbnails.has(element)) return;
 
           // 이미지 화면에 표시
           cornerstone.displayImage(element, imageLoadObject);
@@ -179,6 +171,13 @@ const FileUploadListTable = ({
         });
       }
     });
+    return () => {
+      thumbnails.forEach((imageId, element) => {
+        cornerstone.disable(element);
+        releaseLocalImage(imageId);
+      });
+      thumbnails.clear();
+    };
   }, [seriesList]);
 
   const handleRowDelete = (row) => {
@@ -215,22 +214,16 @@ const FileUploadListTable = ({
         });
 
         const {
-          setUploadTotalFiles,
-          setUploadValidFiles,
-          setUploadInvalidFiles,
           setUploadDicomHeaders,
           setUploadDeidDicomHeaders,
         } = useStore.getState();
 
         if (_seriesList.length === 0) {
-          setUploadTotalFiles(0);
-          setUploadValidFiles(0);
-          setUploadInvalidFiles(0);
+          resetImportProgress();
           setUploadDicomHeaders([]);
           setUploadDeidDicomHeaders([]);
         } else {
-          setUploadTotalFiles((prev) => Math.max(0, prev - filesCount));
-          setUploadValidFiles((prev) => Math.max(0, prev - filesCount));
+          removeImportedFiles(filesCount);
         }
       }, 10);
     }
@@ -241,25 +234,18 @@ const FileUploadListTable = ({
 
     setSelectedRowData(null);
 
-    seriesList.forEach((series) => {
-      uploadService.deleteSeriesFromDataFrame(series.SeriesInstanceUID);
-    });
+    uploadService.clearSeries();
 
     setSeriesList([]);
     setSeriesAISolution({});
     setProgress({});
 
     const {
-      setUploadTotalFiles,
-      setUploadValidFiles,
-      setUploadInvalidFiles,
       setUploadDicomHeaders,
       setUploadDeidDicomHeaders,
     } = useStore.getState();
 
-    setUploadTotalFiles(0);
-    setUploadValidFiles(0);
-    setUploadInvalidFiles(0);
+    resetImportProgress();
     setUploadDicomHeaders([]);
     setUploadDeidDicomHeaders([]);
   };

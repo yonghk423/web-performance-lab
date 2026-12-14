@@ -8,43 +8,29 @@ const { DicomMetaDictionary } = dcmjs.data;
 export let df;
 
 class UploadService {
+  clearSeries = () => {
+    df = undefined;
+  };
+
   mergeSeriesListToDataFrame = (seriesList) => {
-    seriesList.forEach((thisSeries) => {
-      thisSeries.sort(
-        (a, b) => a.dataset.InstanceNumber - b.dataset.InstanceNumber
-      );
-      const data = {
-        file: thisSeries.map((row) => row.file),
-        StudyInstanceUID: thisSeries.map((row) => row.StudyInstanceUID),
-        SeriesInstanceUID: thisSeries.map((row) => row.SeriesInstanceUID),
-        SOPInstanceUID: thisSeries.map((row) => row.SOPInstanceUID),
-        dataset: thisSeries.map((row) => row.dataset),
-      };
-      const _df = new dfd.DataFrame(data);
-      if (df) {
-        const prevSeries = [];
-        const colIndex = df.$columns.reduce(
-          (a, v, i) => ({ ...a, [v]: i }),
-          {}
-        );
-        df.$data.forEach((row, i) => {
-          if (
-            row[colIndex["SeriesInstanceUID"]] == thisSeries.SeriesInstanceUID
-          )
-            prevSeries.push(i);
-        });
-        if (prevSeries.length) {
-          df = df.drop({ index: prevSeries });
-          df.resetIndex({ inplace: true });
-        }
-        df = df.append(
-          _df,
-          Array.from({ length: _df.$data.length }, (v, k) => k + df.shape[0])
-        );
-      } else {
-        df = _df;
-      }
+    const rows = seriesList.flatMap((files) =>
+      files.sort((a, b) => a.dataset.InstanceNumber - b.dataset.InstanceNumber)
+    );
+    if (!rows.length) return;
+
+    const incoming = new dfd.DataFrame({
+      file: rows.map((row) => row.file),
+      StudyInstanceUID: rows.map((row) => row.StudyInstanceUID),
+      SeriesInstanceUID: rows.map((row) => row.SeriesInstanceUID),
+      SOPInstanceUID: rows.map((row) => row.SOPInstanceUID),
+      dataset: rows.map((row) => row.dataset),
     });
+    if (!df?.shape[0]) {
+      df = incoming;
+      return;
+    }
+    const offset = df.shape[0];
+    df = df.append(incoming, rows.map((_, index) => offset + index));
   };
 
   dataFrameToSeriesList = () => {
@@ -86,96 +72,45 @@ class UploadService {
     return thisSeries;
   };
 
-  filesToSeriesObject = async (files, callbackfn, errCallbackfn) => {
+  filesToSeriesObject = async (files, recordProgress: (success: boolean) => void) => {
     console.time("FileHandler");
-    let series = {};
+    const series = Object.create(null);
+    const pending: Promise<void>[] = [];
+    const maxPending = 30;
+    const batchSize = 15;
 
-    // 더 빠른 progress feedback을 위한 방식: 배치 크기를 줄임
-    let promises = [];
-    const BATCH_SIZE = 30; // 배치 크기를 더 줄여서 반응성 향상
-    const PROCESS_SIZE = 15; // 처리 크기도 줄임
-    
-    for (let file of files) {
-      if (promises.length >= BATCH_SIZE) {
-        // 더 작은 배치로 나누어 더 빠른 피드백
-        await Promise.all(promises.slice(0, PROCESS_SIZE));
-        promises = promises.slice(PROCESS_SIZE);
+    const parseFile = async (file: File) => {
+      try {
+        const buffer = await file.arrayBuffer();
+        const { dict } = dcmjs.data.DicomMessage.readFile(buffer);
+        // Keep metadata for validation. The viewer and uploader read pixels from File.
+        delete dict["7FE00010"];
+        delete dict["7FE00008"];
+        delete dict["7FE00009"];
+        const dataset = DicomMetaDictionary.naturalizeDataset(dict);
+        const { StudyInstanceUID, SeriesInstanceUID, SOPInstanceUID } = dataset;
+        const group = (series[SeriesInstanceUID] ??= []);
+        group.push({ file, StudyInstanceUID, SeriesInstanceUID, SOPInstanceUID, dataset });
+      } catch (error) {
+        console.log(error);
+        recordProgress(false);
+        return;
       }
-      promises.push(
-        file.arrayBuffer().then((arrayBuffer) => {
-          try {
-            let dataset = dcmjs.data.DicomMessage.readFile(arrayBuffer);
-            dataset = DicomMetaDictionary.naturalizeDataset(dataset.dict);
-            const data = {
-              file: file,
-              StudyInstanceUID: dataset.StudyInstanceUID,
-              SeriesInstanceUID: dataset.SeriesInstanceUID,
-              SOPInstanceUID: dataset.SOPInstanceUID,
-              dataset: dataset,
-            };
-            if (!series[dataset.SeriesInstanceUID])
-              series[dataset.SeriesInstanceUID] = [];
-            series[dataset.SeriesInstanceUID].push(data);
-            callbackfn(); // 성공 시 호출
-          } catch (e) {
-            console.log(e);
-            errCallbackfn(); // 에러 시 호출 (중요!)
-          }
-        })
-      );
+      recordProgress(true);
+    };
+
+    try {
+      for (const file of files) {
+        if (pending.length >= maxPending) {
+          await Promise.all(pending.splice(0, batchSize));
+        }
+        pending.push(parseFile(file));
+      }
+      await Promise.all(pending);
+      return series;
+    } finally {
+      console.timeEnd("FileHandler");
     }
-    await Promise.all(promises);
-
-    // 전체 Promise.all 방식: 빠르지만 progress feedback 이 나쁨
-    // const promises = files.map((file) => {
-    //   return file.arrayBuffer().then((arrayBuffer) => {
-    //     try {
-    //       let dataset = dcmjs.data.DicomMessage.readFile(arrayBuffer);
-    //       dataset = DicomMetaDictionary.naturalizeDataset(dataset.dict);
-    //       const data = {
-    //         file: file,
-    //         StudyInstanceUID: dataset.StudyInstanceUID,
-    //         SeriesInstanceUID: dataset.SeriesInstanceUID,
-    //         SOPInstanceUID: dataset.SOPInstanceUID,
-    //         dataset: dataset,
-    //       };
-    //       if (!series[dataset.SeriesInstanceUID])
-    //         series[dataset.SeriesInstanceUID] = [];
-    //       series[dataset.SeriesInstanceUID].push(data);
-    //       callbackfn();
-    //     } catch (e) {
-    //       console.log(e);
-    //       errCallbackfn();
-    //     }
-    //   });
-    // });
-    // await Promise.all(promises);
-
-    // 전체 Promise.all 방식: progress feedback 이 좋지만 매우 느림
-    // for (let file of files) {
-    //   let arrayBuffer = await file.arrayBuffer();
-    //   try {
-    //     let dataset = dcmjs.data.DicomMessage.readFile(arrayBuffer);
-    //     dataset = DicomMetaDictionary.naturalizeDataset(dataset.dict);
-    //     const data = {
-    //       file: file,
-    //       StudyInstanceUID: dataset.StudyInstanceUID,
-    //       SeriesInstanceUID: dataset.SeriesInstanceUID,
-    //       SOPInstanceUID: dataset.SOPInstanceUID,
-    //       dataset: dataset,
-    //     };
-    //     if (!series[dataset.SeriesInstanceUID])
-    //       series[dataset.SeriesInstanceUID] = [];
-    //     series[dataset.SeriesInstanceUID].push(data);
-    //     callbackfn();
-    //   } catch (e) {
-    //     console.log(e);
-    //     errCallbackfn();
-    //   }
-    // }
-
-    console.timeEnd("FileHandler");
-    return series;
   };
 
   deleteSeriesFromDataFrame = (uid) => {
@@ -184,6 +119,8 @@ class UploadService {
     df = df.drop({ index: query_df.$index });
     if (df.$data.length) {
       df.resetIndex({ inplace: true });
+    } else {
+      this.clearSeries();
     }
   };
 

@@ -20,6 +20,7 @@ const FileUploadHandler = ({ onAIBatchClick }) => {
     dataSourceId,
     accessToken,
     isUploading,
+    isDeidentifying,
     setIsUploading,
     isDeidentify,
     uploadSeriesList,
@@ -303,6 +304,7 @@ const FileUploadHandler = ({ onAIBatchClick }) => {
         }
         onClick={handleUpload}
         disabled={
+          isDeidentifying ||
           isUploading ||
           !uploadSeriesList.length ||
           uploadSeriesList.length !=

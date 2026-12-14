@@ -15,27 +15,30 @@ const UploadSidePanelImage = ({
   deidImageObjects,
   setDeidDicomHeaders,
 }) => {
-  const { isDeidentify } = useStore();
+  const isDeidentify = useStore((state) => state.isDeidentify);
   const [isLoading, setIsLoading] = useState(false);
   const viewerRef = useRef(null); // cornerstone viewer에 대한 ref
 
-  const selectDisplayImage = async (image) => {
+  useEffect(() => {
+    const element = viewerRef.current;
+    if (!element) return;
+    cornerstone.enable(element);
+    return () => cornerstone.disable(element);
+  }, [selectedRowData]);
+
+  const selectDisplayImage = (image) => {
     const element = viewerRef.current;
     if (element) {
-      cornerstone.enable(element);
-
       try {
         // 이미지가 null이면 로딩 상태로 설정
-        if (image === null) {
+        if (!image) {
           setIsLoading(true);
           return;
         }
         
         setIsLoading(true);
         setDicomHeaders(ConvertHeaderToTableData(image));
-        // 이미지 상태에 추가
-        await cornerstone.loadAndCacheImage(image.imageId);
-        await cornerstone.displayImage(element, image);
+        cornerstone.displayImage(element, image);
         
         // DICOM 이미지의 기본 window level 설정
         const viewport = cornerstone.getViewport(element);

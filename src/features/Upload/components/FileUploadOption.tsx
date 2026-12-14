@@ -4,6 +4,7 @@ import styled from "styled-components";
 import { FileAddOutlined, UploadOutlined } from "@ant-design/icons";
 import { Progress, Steps } from "antd";
 import DeidentifyConfiModal from "./DeidentifyConfiModal";
+import { resetImportProgress, useImportProgress } from "../useImportProgress";
 import useStore from "@/store/store";
 import checkComplete from "@/assets/checkComplete.png";
 import processing from "@/assets/processing.png";
@@ -15,11 +16,9 @@ const FileUploadOption = ({
   handleInputChange,
   activeIndex,
   setActiveIndex,
-  totalFiles,
-  validFiles,
-  invalidFiles,
   seriesList,
 }) => {
+  const { totalFiles, validFiles, invalidFiles } = useImportProgress();
   const inputRef = useRef(null);
   const folderInputRef = useRef(null);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
@@ -39,9 +38,6 @@ const FileUploadOption = ({
     setUploadSeriesAISolution,
     setUploadProgress,
     setUploadSelectedRowData,
-    setUploadTotalFiles,
-    setUploadValidFiles,
-    setUploadInvalidFiles,
   } = useStore();
 
   const uploadService = new UploadService();
@@ -99,14 +95,8 @@ const FileUploadOption = ({
     setUploadSeriesList([]);
     setUploadSeriesAISolution({});
     setUploadProgress({});
-    setUploadTotalFiles(0);
-    setUploadValidFiles(0);
-    setUploadInvalidFiles(0);
-    setTimeout(() => {
-      uploadSeriesList.forEach((series) => {
-        uploadService.deleteSeriesFromDataFrame(series.SeriesInstanceUID);
-      });
-    }, 10);
+    resetImportProgress();
+    uploadService.clearSeries();
   };
 
   const steps = [
@@ -142,7 +132,6 @@ const FileUploadOption = ({
           </div>
           {!!totalFiles && (
             <Progress
-              key={totalFiles + validFiles + invalidFiles}
               style={{
                 textAlign: "center",
                 transition:

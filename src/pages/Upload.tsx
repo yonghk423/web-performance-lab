@@ -1,3 +1,4 @@
+import { releaseLocalImage } from "@/features/Upload/services/releaseLocalImage";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import styled from "styled-components";
 import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels";
@@ -9,7 +10,8 @@ import FileUploadListTable from "@/features/Upload/components/FileUploadListTabl
 import cornerstone from "cornerstone-core";
 import cornerstoneWADOImageLoader from "cornerstone-wado-image-loader";
 import dicomParser from "dicom-parser";
-import UploadService, { df } from "@/features/Upload/services/UploadService";
+import { beginImport, useImportProgress } from "@/features/Upload/useImportProgress";
+import UploadService from "@/features/Upload/services/UploadService";
 import { Alert } from "antd";
 import { useUserInfo } from "@/react-query-hook";
 import { useNavigate } from "react-router-dom";
@@ -70,21 +72,9 @@ const Upload = () => {
     setUploadSolutionOpen,
     uploadSeriesAISolutionModalOpen,
     setUploadSeriesAISolutionModalOpen,
-    uploadTotalFiles,
-    setUploadTotalFiles,
-    uploadValidFiles,
-    setUploadValidFiles,
-    uploadInvalidFiles,
-    setUploadInvalidFiles,
-    uploadImageIds,
-    setUploadImageIds,
-    uploadDeidImageIds,
-    setUploadDeidImageIds,
     deidentifyOptions,
     isDeidentify,
     deidentifiedFiles,
-    setIsDeidentifying,
-    setDeidentifiedFiles,
     uploadWarnings,
     setUploadWarnings,
     configModal,
@@ -93,6 +83,9 @@ const Upload = () => {
   } = useStore();
 
   const uploadService = new UploadService();
+  const isImporting = useImportProgress(
+    ({ totalFiles, validFiles, invalidFiles }) => totalFiles !== validFiles + invalidFiles
+  );
 
   const isMountedRef = useRef<boolean>();
 
@@ -112,7 +105,7 @@ const Upload = () => {
       (uploadSeriesList.length &&
         (!Object.values(uploadProgress).length ||
           Object.values(uploadProgress).some((p) => false))) ||
-      uploadTotalFiles !== uploadValidFiles + uploadInvalidFiles
+      isImporting
     ) {
       window.onbeforeunload = function () {
         return false;
@@ -121,9 +114,7 @@ const Upload = () => {
       window.onbeforeunload = null;
     }
   }, [
-    uploadTotalFiles,
-    uploadValidFiles,
-    uploadInvalidFiles,
+    isImporting,
     uploadProgress,
     uploadSeriesList,
   ]);
@@ -261,15 +252,12 @@ const Upload = () => {
       console.log(`${duplicateCount}개의 중복 파일이 제외되었습니다.`);
     }
 
-    setUploadTotalFiles((prev) => prev + files.length); // 기존 + 새로운 파일
-    // setUploadValidFiles와 setUploadInvalidFiles는 기존 값 유지
-    // (filesToSeriesObject에서 콜백으로 증가)
-
-    let series = await uploadService.filesToSeriesObject(
-      files,
-      () => setUploadValidFiles((s) => s + 1),
-      () => setUploadInvalidFiles((s) => s + 1)
-    );
+    if (!files.length) return;
+    const progress = beginImport(files.length);
+    const series = await uploadService
+      .filesToSeriesObject(files, progress.record)
+      .finally(progress.flush);
+    if (!progress.isCurrent()) return;
 
     uploadService.mergeSeriesListToDataFrame(Object.values(series));
 
@@ -287,7 +275,6 @@ const Upload = () => {
         (s) => s.SeriesInstanceUID === uploadSelectedRowData.SeriesInstanceUID
       )
     ) {
-      setIsDeidentifying(false);
       return;
     }
 
@@ -304,18 +291,8 @@ const Upload = () => {
     setUploadImageObjects([]);
     setUploadDeidImageObjects([]);
 
-    // 기존 이미지 캐시 정리
-    uploadImageIds.forEach((imageId) => {
-      try {
-        if (cornerstone.imageCache.imageCache.hasOwnProperty(imageId))
-          cornerstone.imageCache.removeImageLoadObject(imageId);
-        cornerstoneWADOImageLoader.wadouri.fileManager.remove(
-          Number(imageId.substr(10))
-        );
-      } catch (e) {
-        console.log(e);
-      }
-    });
+    let cancelled = false;
+    let deidImageIds: string[] = [];
 
     // InstanceNumber 기준으로 정렬된 파일과 이미지 ID 생성
     const files = thisSeries.$dataIncolumnFormat[colIndex["file"]];
@@ -332,7 +309,7 @@ const Upload = () => {
     const _imageIds = sortedFiles.map(
       (f) => cornerstoneWADOImageLoader.wadouri.fileManager.add(f)
     );
-    setUploadImageIds(_imageIds);
+
 
     // 이미지 로딩을 먼저 시작 (deidentify와 병행)
     (async () => {
@@ -344,6 +321,7 @@ const Upload = () => {
       // 첫 번째 이미지(InstanceNumber가 가장 작은 이미지)를 우선적으로 로드하여 빠른 표시
       const firstImageId = _imageIds[0];
       const firstImageObject = await cornerstone.loadAndCacheImage(firstImageId);
+      if (cancelled) return;
       
       // 첫 번째 이미지만 먼저 설정하여 즉시 표시
       const updatedImageObjects = [...initialImageObjects];
@@ -355,11 +333,13 @@ const Upload = () => {
       const BATCH_SIZE = 5; // 작은 배치 크기로 설정
       
       for (let i = 0; i < remainingImageIds.length; i += BATCH_SIZE) {
+        if (cancelled) return;
         const batch = remainingImageIds.slice(i, i + BATCH_SIZE);
         const batchObjects = await Promise.all(
           batch.map((imageId) => cornerstone.loadAndCacheImage(imageId))
         );
         
+        if (cancelled) return;
         // 현재까지 로드된 이미지들을 업데이트 (인덱스 기반으로)
         setUploadImageObjects(prev => {
           const newObjects = [...prev];
@@ -378,22 +358,10 @@ const Upload = () => {
     })();
 
     // deidentify가 필요한 경우 별도로 처리
-    if (isDeidentify && Object.values(deidentifiedFiles).length) {
+    const sopInstanceUIDs = thisSeries.$dataIncolumnFormat[colIndex["SOPInstanceUID"]];
+    if (isDeidentify && sopInstanceUIDs.every((uid) => deidentifiedFiles[uid])) {
       (async () => {
-        uploadDeidImageIds.forEach((imageId) => {
-          try {
-            if (cornerstone.imageCache.imageCache.hasOwnProperty(imageId))
-              cornerstone.imageCache.removeImageLoadObject(imageId);
-            cornerstoneWADOImageLoader.wadouri.fileManager.remove(
-              Number(imageId.substr(10))
-            );
-          } catch (e) {
-            console.log(e);
-          }
-        });
-
         // InstanceNumber 기준으로 정렬된 deidentified 이미지 ID 생성
-        const sopInstanceUIDs = thisSeries.$dataIncolumnFormat[colIndex["SOPInstanceUID"]];
         const deidDatasets = thisSeries.$dataIncolumnFormat[colIndex["dataset"]];
         
         // InstanceNumber 기준으로 정렬 (원본 파일과 동일한 순서)
@@ -409,7 +377,7 @@ const Upload = () => {
             deidentifiedFiles[uid]
           )
         );
-        setUploadDeidImageIds(_deidImageIds);
+        deidImageIds = _deidImageIds;
         
         // 전체 deidentified 이미지 객체 배열을 미리 생성하여 장수 확정
         const totalDeidImageCount = _deidImageIds.length;
@@ -419,6 +387,7 @@ const Upload = () => {
         // 첫 번째 deidentified 이미지(InstanceNumber가 가장 작은 이미지)를 우선적으로 로드
         const firstDeidImageId = _deidImageIds[0];
         const firstDeidImageObject = await cornerstone.loadAndCacheImage(firstDeidImageId);
+        if (cancelled) return;
         
         // 첫 번째 deidentified 이미지만 먼저 설정
         const updatedDeidImageObjects = [...initialDeidImageObjects];
@@ -430,11 +399,13 @@ const Upload = () => {
         const BATCH_SIZE = 5; // 작은 배치 크기로 설정
         
         for (let i = 0; i < remainingDeidImageIds.length; i += BATCH_SIZE) {
+          if (cancelled) return;
           const batch = remainingDeidImageIds.slice(i, i + BATCH_SIZE);
           const batchObjects = await Promise.all(
             batch.map((imageId) => cornerstone.loadAndCacheImage(imageId))
           );
           
+          if (cancelled) return;
           // 현재까지 로드된 deidentified 이미지들을 업데이트 (인덱스 기반으로)
           setUploadDeidImageObjects(prev => {
             const newObjects = [...prev];
@@ -450,11 +421,15 @@ const Upload = () => {
             await new Promise(resolve => setTimeout(resolve, 10));
           }
         }
-        setIsDeidentifying(false);
       })();
-    } else if (!isDeidentify) {
-      setIsDeidentifying(false);
     }
+    return () => {
+      cancelled = true;
+      _imageIds.forEach(releaseLocalImage);
+      deidImageIds.forEach(releaseLocalImage);
+      setUploadImageObjects([]);
+      setUploadDeidImageObjects([]);
+    };
   }, [uploadSelectedRowData, deidentifiedFiles, isDeidentify]);
 
   const onAIBatchClick = () => {
@@ -591,9 +566,6 @@ const Upload = () => {
                   handleInputChange={handleInputChange}
                   activeIndex={uploadActiveIndex}
                   setActiveIndex={setUploadActiveIndex}
-                  totalFiles={uploadTotalFiles}
-                  validFiles={uploadValidFiles}
-                  invalidFiles={uploadInvalidFiles}
                   seriesList={uploadSeriesList}
                 />
                 {[...new Set(Object.values(uploadSeriesAISolution))]
