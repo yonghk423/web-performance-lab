@@ -10,7 +10,7 @@ module.exports = {
     "react-hooks/exhaustive-deps": "error",
     "no-unused-vars": "off",
   },
-  overrides: [{ files: ["*.cy.js"], globals: { cy: "readonly" } }, {
+  overrides: [{
     files: ["*.ts", "*.tsx"],
     rules: { "no-undef": "off" },
   }],

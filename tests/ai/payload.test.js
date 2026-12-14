@@ -18,17 +18,39 @@ test("catalog enables settings and preprocessing only for supported solutions", 
     .toEqual(withDenoise);
 });
 
-test.each(["worklist", "bulk", "upload"])("%s preserves default steps and flags for every product", source => {
-  for (const { app_name } of solutions) {
-    const target = { app_name };
-    const intermediate = source !== "bulk" && ["ClariCT.AI", "ClariACE"].includes(app_name);
-    expect(request(app_name, undefined, source)).toStrictEqual({
+// Expected order is independent of the implementation and product metadata.
+const defaultSteps = {
+  "ClariCT.AI": ["ClariCT.AI"],
+  ClariACE: ["ClariCT.AI", "ClariACE"],
+  ClariMetabo: ["ClariCT.AI", "ClariMetabo"],
+  ClariPulmo: ["ClariCT.AI", "ClariPulmo"],
+  ClariOsteo: ["ClariOsteo"],
+  ClariCardio: ["ClariCardio"],
+  ClariAdipo: ["ClariAdipo"],
+  ClariHepato: ["ClariHepato"],
+  ClariSarco: ["ClariSarco"],
+  ClariQCT: ["ClariQCT"],
+  ClariVBA: ["ClariVBA"],
+  ClariSIGMAM: ["ClariSIGMAM"],
+  "ClariPET-CT": ["ClariPET-CT"],
+};
+
+test("등록된 모든 솔루션에 검증 기준이 있어야 한다", () => {
+  expect(solutions.map(s => s.app_name).sort()).toEqual(Object.keys(defaultSteps).sort());
+});
+
+describe.each(["worklist", "bulk", "upload"])("%s", source => {
+  test.each(Object.entries(defaultSteps))("%s 기본 처리 순서 및 설정", (name, steps) => {
+    const expected = {
       input,
       data_source_id: "ds",
-      process: withDenoise.includes(app_name) ? [denoiser, target] : [target],
-      ...(intermediate ? { intermediate_flag: true } : {}),
-    });
-  }
+      process: steps.map(app_name => ({ app_name })),
+    };
+    if (source !== "bulk" && ["ClariCT.AI", "ClariACE"].includes(name)) {
+      expected.intermediate_flag = true;
+    }
+    expect(request(name, undefined, source)).toStrictEqual(expected);
+  });
 });
 
 test.each(withDenoise)("%s respects explicit OFF across retries without editing the original", name => {
