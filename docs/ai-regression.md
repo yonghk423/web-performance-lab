@@ -47,7 +47,7 @@ ClariACE의 사용자 설정을 마지막 단계에 넣는 정책, 강도의 문
 - [처리 규칙](../tests/ai/payload.test.js), [설정 화면](../tests/ai/config.test.jsx), [요청 본문](../tests/ai/requests.test.jsx)은 `npm run test:regression`으로 실행한다.
 - `npm run check:ai`는 공통 서비스와 4개 설정 화면의 타입을 검사하고, 서비스와 화면 그룹 각각에 줄 및 분기 커버리지 90%를 요구한다. 기존 전역 ESLint 설정은 이 검사 범위 밖이다.
 - `npm run check:types`는 전체 src에서 tsconfig.app.json 기준으로 신규 타입 오류를 차단한다. 기존 진단 1,612건은 파일, 소스 줄, 진단 코드와 메시지, 발생 횟수로 구분한다. 기존 오류를 해결한 뒤 `npm run check:types -- --update`로 기준을 줄인다. 새 오류가 있으면 갱신이 거부된다.
-- [브라우저 테스트](../tests/ai/worklist.cy.js)는 `npm run test:ai:e2e`로 실행한다. 가상 검사와 로컬 API를 사용하며 Cypress가 POST를 가로챈다. 실제 환자 데이터, 계정, AI 서버는 필요하지 않다.
+- [브라우저 테스트](../tests/ai/worklist.cy.js)는 `npm run test:ai:e2e`로 실행한다. 가상 검사와 로컬 API를 사용하며 테스트 전용 로컬 서버가 POST를 검증하고 메모리에 저장한다. Cypress가 다시 조회해 저장값을 비교한다. 실제 영상 추론은 수행하지 않는다. 실제 환자 데이터, 계정, AI 서버는 필요하지 않다.
 - 새 버그는 재현 테스트가 실패하는 것을 확인한 후 수정한다. 실패 시 요청의 `input`, `process`, `config`, 플래그 차이를 검토하고 수정 내용을 커밋한 뒤 다시 push한다.
 
 ## 6. 측정 결과
@@ -57,7 +57,7 @@ ClariACE의 사용자 설정을 마지막 단계에 넣는 정책, 강도의 문
 | 항목 | 결과 |
 | --- | --- |
 | Jest | 27건 통과 |
-| Cypress | Worklist 연속 제출 1건 통과 |
+| Cypress | Worklist 연속 제출 및 잘못된 검사·시리즈 조합 거부 2건 |
 | 4개 설정 화면과 공통 서비스 | 분기 95.45%, 줄 97.97% |
 | 공통 서비스만 | 분기와 줄 모두 100% |
 | 정상 브랜치 push | 전체 타입 검사 추가 전 임시 Git 저장소에서 약 5.5초, 1회 측정 |

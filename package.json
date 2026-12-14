@@ -13,7 +13,7 @@
     "test-storybook": "test-storybook",
     "test": "jest",
     "test:regression": "jest --runInBand --config tests/ai/jest.config.cjs",
-    "test:ai:e2e": "cross-env WORKLIST_PORT=1213 node scripts/test-ai-e2e.mjs",
+    "test:ai:e2e": "cross-env WORKLIST_PORT=1213 WORKLIST_AI_TEST=1 node scripts/test-ai-e2e.mjs",
     "check:types": "node scripts/check-types.mjs",
     "check:ai": "npm run lint:ai && tsc -p tsconfig.ai.json && npm run test:regression -- --coverage",
     "lint:ai": "eslint --no-eslintrc -c tests/ai/eslint.cjs --max-warnings 0 src/features/Transaction/services/*.ts src/features/Transaction/components/ConfigClari*.tsx tests/ai/*.test.* tests/ai/*.cy.js",

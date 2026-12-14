@@ -29,7 +29,10 @@ for (const diagnostic of errors) {
   const { line } = file.getLineAndCharacterOfPosition(start);
   const text = file.text.slice(file.getPositionOfLineAndCharacter(line, 0)).split("\n", 1)[0].trim();
   // Ignore line moves, but require the same file, source line, error and occurrence count.
-  const message = ts.flattenDiagnosticMessageText(messageText, "\n").replaceAll(modules, "./node_modules").replaceAll(cwd, ".");
+  const message = ts.flattenDiagnosticMessageText(messageText, "\n")
+    .replace(/\\u([0-9a-f]{4})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+    .replaceAll(modules, "./node_modules")
+    .replaceAll(cwd, ".");
   const id = createHash("sha256").update(JSON.stringify([code, text, message])).digest("hex").slice(0, 16);
   (current[path] ??= []).push(id);
   const index = known[path]?.indexOf(id) ?? -1;
