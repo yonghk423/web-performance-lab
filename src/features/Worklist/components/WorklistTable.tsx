@@ -1,6 +1,4 @@
 import React, {
-  Suspense,
-  lazy,
   useCallback,
   useEffect,
   useMemo,
@@ -21,13 +19,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import NoData from "@/component/NoData";
 import { useDataSourceId } from "@/hooks";
 import {
-  useSeries,
+  useWorklistSeries,
   useSeriesTimestamps,
   useTransaction,
 } from "@/react-query-hook";
 import WorkListPagination from "./WorkListPagination";
-
-const SeriesListTable = lazy(() => import("./SeriesListTable"));
+import SeriesListTable from "./SeriesListTable";
 
 function usePrevious(value) {
   const currentRef = useRef(value);
@@ -41,9 +38,9 @@ function usePrevious(value) {
 
 let previousSelectedStudyIndex;
 
-const WorklistTable = () => {
+const WorklistTable = ({ preparing = false }) => {
   // server state
-  const { isFetching: isSeriesFetching } = useSeries();
+  const { isFetching: isSeriesFetching } = useWorklistSeries();
   const { isFetching: isTransactionsFetching } = useTransaction();
   const { isFetching: isSeriesTimestampsFetching } = useSeriesTimestamps();
 
@@ -75,7 +72,7 @@ const WorklistTable = () => {
   if (isDemo) dataSourceId = "demo";
   const queryClient = useQueryClient(); // 추가
   const loading =
-    isSeriesFetching || isTransactionsFetching || isSeriesTimestampsFetching;
+    preparing || isSeriesFetching || isTransactionsFetching || isSeriesTimestampsFetching;
 
   const selectedStudyUID = useMemo(
     () => studyTableList[selectedStudyIndex]?.StudyInstanceUID,
@@ -234,12 +231,10 @@ const WorklistTable = () => {
                   {isExpanded && (
                     <SubTableRow>
                       <SubTableCell colSpan={5}>
-                        <Suspense fallback={<NoData loading />}>
-                          <SeriesListTable
-                            key={el.StudyInstanceUID}
-                            studyInstanceUID={el.StudyInstanceUID}
-                          />
-                        </Suspense>
+                        <SeriesListTable
+                          key={el.StudyInstanceUID}
+                          studyInstanceUID={el.StudyInstanceUID}
+                        />
                       </SubTableCell>
                     </SubTableRow>
                   )}

@@ -1,121 +1,51 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo } from "react";
+import type { StudyInstance } from "../services/studyMetadata";
 import styled from "styled-components";
-import useStore from "@/store/store";
 
-const SidePanelTag = () => {
-  const [headers, setHeaders] = useState([]);
-  const {
-    metaDataFrame,
-    studyTableList,
-    selectedStudyIndex,
-    selectedSeriesIndex,
-    selectedIndex,
-    seriesTableDict,
-    selectedTransaction,
-    outputIndex,
-  } = useStore();
+const primaryPriorityKeys = [
+  "StudyInstanceUID",
+  "SeriesInstanceUID",
+  "SOPInstanceUID",
+  "ImageType",
+  "BodyPartExamined",
+  "ProtocolName",
+  "SliceThickness",
+  "PixelSpacing",
+  "Rows",
+  "Columns",
+  "KVP",
+  "ExposureTime",
+  "XRayTubeCurrent",
+  "Exposure",
+  "Manufacturer",
+  "ManufacturerModelName",
+  "ConvolutionKernel",
+  "InstanceNumber",
+];
 
-  const studyInstanceUID = useMemo(
-    () => studyTableList[selectedStudyIndex]?.StudyInstanceUID,
-    [studyTableList, selectedStudyIndex]
-  );
+interface SidePanelTagProps {
+  instance?: StudyInstance;
+  isDisabled: boolean;
+}
 
-  const selectedSeriesList = useMemo(
-    () => seriesTableDict[studyInstanceUID] || [],
-    [seriesTableDict, studyInstanceUID]
-  );
-
-  useEffect(() => {
-    if (!metaDataFrame) return;
-    if (!selectedSeriesList[selectedSeriesIndex]?.SeriesInstanceUID) {
-      setHeaders([]);
-      return;
-    }
-    let seriesDICOMs = metaDataFrame
-      ?.loc({
-        rows: metaDataFrame["SeriesInstanceUID"].eq(
-          selectedTransaction?.output?.[outputIndex]?.series_instance_uid
-            ? selectedTransaction.output?.[outputIndex]?.series_instance_uid
-            : selectedSeriesList[selectedSeriesIndex]?.SeriesInstanceUID
-        ),
-      })
-      ?.$data?.map((s) => s[3]);
-    let _headers = [];
-    seriesDICOMs
-      ?.sort((a, b) => Number(a.InstanceNumber) - Number(b.InstanceNumber))
-      ?.forEach((instance) => {
-        let header = [];
-        Object.entries(instance)?.forEach(([k, v]) => {
-          try {
-            if (typeof v != "string") v = String(v);
-            if (!v.indexOf("[object Object]")) return;
-            header.push({
-              key: k,
-              tag: k,
-              value: v,
-            });
-          } catch (e) {
-            console.log(e);
-          }
-        });
-        _headers.push(header);
-      });
-    setHeaders(_headers);
-  }, [
-    selectedSeriesList,
-    selectedSeriesIndex,
-    metaDataFrame,
-    selectedTransaction,
-    outputIndex,
-  ]);
-
-  const currentHeader = headers ? headers[selectedIndex] : [];
-
-  const isDisabled = selectedStudyIndex === null;
-
-  const primaryPriorityKeys = [
-    "StudyInstanceUID",
-    "SeriesInstanceUID",
-    "SOPInstanceUID",
-    "ImageType",
-    "BodyPartExamined",
-    "ProtocolName",
-    "SliceThickness",
-    "PixelSpacing",
-    "Rows",
-    "Columns",
-    "KVP",
-    "ExposureTime",
-    "XRayTubeCurrent",
-    "Exposure",
-    "Manufacturer",
-    "ManufacturerModelName",
-    "ConvolutionKernel",
-    "InstanceNumber",
-  ];
-
-  const groupHeaders = (headers) => {
-    if (!headers) return {};
-
-    const grouped = {
-      primary: [],
-    };
-
-    headers.forEach((header) => {
-      if (primaryPriorityKeys.includes(header.key)) {
-        grouped.primary.push(header);
+const SidePanelTag = ({ instance, isDisabled }: SidePanelTagProps) => {
+  const currentHeader = useMemo(() => {
+    if (!instance) return [];
+    return Object.entries(instance).flatMap(([key, field]) => {
+      try {
+        const value = String(field);
+        if (value.startsWith("[object Object]")) return [];
+        return [{ key, tag: key, value }];
+      } catch {
+        return [];
       }
     });
+  }, [instance]);
 
-    grouped.primary.sort(
-      (a, b) =>
-        primaryPriorityKeys.indexOf(a.key) - primaryPriorityKeys.indexOf(b.key)
-    );
-    return grouped;
-  };
-
-  const groupedHeaders = useMemo(
-    () => groupHeaders(currentHeader),
+  const primaryHeaders = useMemo(
+    () => currentHeader
+      .filter(({ key }) => primaryPriorityKeys.includes(key))
+      .sort((a, b) => primaryPriorityKeys.indexOf(a.key) - primaryPriorityKeys.indexOf(b.key)),
     [currentHeader]
   );
 
@@ -129,12 +59,12 @@ const SidePanelTag = () => {
           </TitleTableRow>
         </TableHead>
         <TableBody>
-          {groupedHeaders.primary?.length > 0 && (
+          {primaryHeaders.length > 0 && (
             <>
               <SectionRow>
                 <SectionHeader colSpan={2}>Primary Information</SectionHeader>
               </SectionRow>
-              {groupedHeaders.primary?.map((el) => (
+              {primaryHeaders.map((el) => (
                 <TableRow key={el.key}>
                   <TagTableCell>{el.tag}</TagTableCell>
                   <ValueTableCell>{el.value}</ValueTableCell>

@@ -2,14 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import useApiClient from "@/api/ApiContainer";
 import useStore from "@/store/store";
 import { useDataSourceId } from "@/hooks";
-import axios from "axios";
 
 export const useRendered = (
   studyInstanceUID,
   seriesInstanceUID,
   sopInstanceUID,
   instance,
-  abortController = null,
+  abortController: AbortController | null = null,
   customDataSourceId?: string
 ) => {
   const { isDemo } = useStore();
@@ -22,36 +21,17 @@ export const useRendered = (
 
   const apiClient = useApiClient();
 
-  const fetchRendered = async () => {
-    try {
-      const config = { responseType: "blob" };
-      if (abortController) config.signal = abortController.signal;
-      const res = await apiClient.get(
-        `/dicomWeb/${dataSourceId}/studies/${studyInstanceUID}/series/${seriesInstanceUID}/instances/${sopInstanceUID}/rendered`,
-        config
-      );
-
-      const myFile = new File([res.data], "imageName");
-      const rendered = await new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const previewImage = String(ev.target?.result);
-
-          resolve(previewImage);
-        };
-        reader.readAsDataURL(myFile);
-      });
-
-      return rendered;
-    } catch (error) {
-      if (axios.isCancel(error)) {
-        console.log(error.message);
-      } else if (error.response.status == 404) {
-        console.error("Error fetching rendered:", error);
-      }
-
-      throw error;
-    }
+  const fetchRendered = async ({ signal }: { signal: AbortSignal }) => {
+    const res = await apiClient.get<Blob>(
+      `/dicomWeb/${dataSourceId}/studies/${studyInstanceUID}/series/${seriesInstanceUID}/instances/${sopInstanceUID}/rendered`,
+      { responseType: "blob", signal: abortController?.signal ?? signal }
+    );
+    return new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(res.data);
+    });
   };
 
   return useQuery({

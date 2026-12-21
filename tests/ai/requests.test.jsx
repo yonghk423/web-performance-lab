@@ -2,6 +2,8 @@ import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import aiSolutions from "@/assets/aiSolutions.json";
 import useStore from "@/store/store";
+import { useMetaData } from "@/react-query-hook/useMetaData";
+import { indexStudyMetadata } from "@/features/Worklist/services/studyMetadata";
 import TransactionModal from "@/features/Transaction/components/TransactionModal";
 import FileUploadHandler from "@/features/Upload/components/FileUploadHandler";
 import BulkTransactionModal from "@/features/Worklist/components/BulkTransactionModal";
@@ -12,6 +14,7 @@ const series = ["A", "B", "C"].map(SeriesInstanceUID => ({
   SeriesInstanceUID, StudyInstanceUID: "study",
 }));
 
+jest.mock("@/react-query-hook/useMetaData", () => ({ useMetaData: jest.fn() }));
 jest.mock("@umessen/dicom-deidentifier", () => ({}));
 jest.mock("react-oidc-context", () => ({ useAuth: () => ({}) }));
 jest.mock("@tanstack/react-query", () => ({
@@ -101,19 +104,14 @@ test("Bulk issues one request per allowed series without intermediate_flag", asy
 
 test("Worklist submits only selected series with its licensed solution and saved config", async () => {
   const close = jest.fn();
-  const group = {
-    colDict: { A: [], B: [] },
-    getGroup: ([uid]) => ({
-      $columns: ["StudyInstanceUID", "SeriesInstanceUID", "dataset"],
-      $data: [["study", uid, { SeriesNumber: uid === "A" ? 1 : 2, SeriesDescription: uid }]],
-    }),
-  };
+  useMetaData.mockReturnValue({
+    data: indexStudyMetadata("study", series.slice(0, 2).map((row, index) => ({
+      ...row, SOPInstanceUID: row.SeriesInstanceUID + ".1",
+      SeriesNumber: index + 1, SeriesDescription: row.SeriesInstanceUID,
+    }))),
+  });
   const config = { denoise_processing: false, edge_strength: "0.4" };
   useStore.setState({
-    metaDataFrame: {
-      StudyInstanceUID: { eq: jest.fn() },
-      query: () => ({ groupby: () => group }),
-    },
     thumbnails: { A: "a.png", B: "b.png" },
     messageAPI: { open: jest.fn() },
     solutionConfigs: { ClariACE: config },

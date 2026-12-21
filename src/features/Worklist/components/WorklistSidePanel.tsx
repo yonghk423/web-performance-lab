@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useMetaData } from "@/react-query-hook/useMetaData";
 import styled from "styled-components";
 import useStore from "@/store/store";
 import SidePanelHeader from "@/features/Worklist/components/SidePanelHeader";
@@ -18,6 +19,8 @@ function usePrevious (value) {
 }
 
 const WorklistSidePanel = () => {
+  const state = useStore();
+  const { selectedIndex, outputIndex } = state as { selectedIndex: number; outputIndex: number };
   const {
     studyTableList,
     selectedStudyIndex,
@@ -27,7 +30,7 @@ const WorklistSidePanel = () => {
     setSelectedTransaction,
     seriesTableDict,
     seriesTransactionDict,
-  } = useStore();
+  } = state;
 
   const { data: transactions } = useTransaction();
 
@@ -44,6 +47,18 @@ const WorklistSidePanel = () => {
         ?.SeriesInstanceUID,
     [seriesTableDict, studyInstanceUID, selectedSeriesIndex]
   );
+
+  const { data: metadata } = useMetaData(studyInstanceUID);
+  const [showResult, setShowResult] = useState(true);
+  const process = selectedTransaction?.process;
+  const canCompare = ["ClariCT.AI", "ClariACE", "ClariPET-CT"].includes(
+    process?.[process.length - 1]?.app_name
+  );
+  const previewUID = canCompare && !showResult
+    ? selectedTransaction?.input?.[0]?.series_instance_uid
+    : selectedTransaction?.output?.[canCompare ? 0 : outputIndex]?.series_instance_uid;
+  const visibleUID = selectedTransaction?.status === "COMPLETED" ? previewUID : seriesInstanceUID;
+  const instances = metadata?.get(visibleUID)?.instances;
 
   const selectedSeriesTransactionDict = useMemo(
     () => seriesTransactionDict[seriesInstanceUID] || {},
@@ -107,12 +122,20 @@ const WorklistSidePanel = () => {
       <SidePanelHeader />
       <PanelGroup direction="vertical">
         <Panel>
-          <SidePanelImage />
+          <SidePanelImage
+            instances={instances}
+            canCompare={canCompare}
+            showResult={showResult}
+            setShowResult={setShowResult}
+          />
         </Panel>
         <PanelResizeHandle className="panel-resize-verticalHandle" />
         {/* <PanelResizeHandle /> */}
         <Panel>
-          <SidePanelTag />
+          <SidePanelTag
+            isDisabled={selectedStudyIndex === null}
+            instance={instances?.[selectedIndex]}
+          />
         </Panel>
       </PanelGroup>
     </RootContainer>

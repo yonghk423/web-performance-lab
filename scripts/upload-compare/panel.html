@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Upload · {{label}}</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; background: #101a26; color: #f5f8fa; font: 14px system-ui, sans-serif;
+      font-variant-numeric: tabular-nums; height: 100dvh; display: flex; flex-direction: column }
+    main { padding: 14px 22px; border-bottom: 3px solid #34465a }
+    header, nav { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+    h1 { font-size: 18px; margin: 0 }
+    nav { margin-left: auto }
+    a { color: #c1d7f2; text-underline-offset: 4px }
+    select, button { font: inherit; color: inherit; font-weight: 600; border: 1px solid #3a5068;
+      background: #203146; border-radius: 6px; padding: 9px 14px; cursor: pointer }
+    #run { color: #0c2425; background: #63e3c6; border-color: transparent }
+    button:disabled, select:disabled { opacity: .5; cursor: default }
+    dl { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 16px 0 12px }
+    dt, footer { font-size: 13px; color: #b6c9e0 }
+    dd { margin: 4px 0 0; font-size: 20px; font-weight: 650 }
+    #parse, #list { color: #70e8ce }
+    #status { color: white; margin-right: 18px }
+    iframe { border: 0; width: 100%; flex: 1; min-height: 380px }
+    @media(max-width:850px) { nav { margin-left: 0 } dl { grid-template-columns: repeat(3,1fr) } dd { font-size: 16px } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Upload · {{label}}</h1>
+      <a id="other" href="{{otherOrigin}}/" target="_blank" rel="noopener">{{otherLabel}} 열기 ↗</a>
+      <nav>
+        <select id="count" aria-label="파일 수">
+          <option value="100">100개</option>
+          <option value="1000">1,000개</option>
+          <option value="5000" selected>5,000개</option>
+        </select>
+        <button id="run" disabled>가져오기 시작</button>
+        <button id="reset">초기화</button>
+      </nav>
+    </header>
+    <dl>
+      <div><dt>유효 파일 / 전체</dt><dd id="valid">–</dd></div>
+      <div><dt>파일 읽기·파싱</dt><dd id="parse">–</dd></div>
+      <div><dt>목록 생성까지</dt><dd id="list">–</dd></div>
+      <div><dt>최대 프레임 간격</dt><dd id="gap">–</dd></div>
+      <div><dt>진행 표시 변경 횟수</dt><dd id="updates">–</dd></div>
+    </dl>
+    <footer><span id="status" role="status">화면 준비 중…</span>합성 DICOM · 64 × 64 · 시리즈당 100개 · 비식별화 및 서버 전송 제외 · 측정 중에는 이 탭을 유지하세요.</footer>
+  </main>
+  <iframe id="app" title="Upload {{label}}"></iframe>
+  <script>const fixture = {{workload}};</script>
+  <script src="/panel.js"></script>
+</body>
+</html>

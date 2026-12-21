@@ -4,7 +4,7 @@ import styled from "styled-components";
 import Select from "@/component/Select";
 import processing from "@/assets/processing.png";
 import useStore from "@/store/store";
-import { useSeries, useUserInfo } from "@/react-query-hook";
+import { useWorklistSeries, useUserInfo } from "@/react-query-hook";
 import { useQueryClient } from "@tanstack/react-query";
 import { Switch } from "antd";
 import useApiClient from "@/api/ApiContainer";
@@ -50,7 +50,7 @@ const TableOption = () => {
   } = useStore();
   const studyInstanceUID = studyTableList[selectedStudyIndex]?.StudyInstanceUID;
   const { data: userInfo } = useUserInfo();
-  const { refetch: refetchSeries } = useSeries();
+  const { refetch: refetchSeries } = useWorklistSeries();
   const apiClient = useApiClient();
 
   const toggleAccordion = (index) => {

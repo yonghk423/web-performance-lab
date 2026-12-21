@@ -1,0 +1,11 @@
+[
+  "src/App.tsx",
+  "src/features/Upload/components/FileUploadHandler.tsx",
+  "src/features/Upload/components/FileUploadListTable.tsx",
+  "src/features/Upload/components/FileUploadOption.tsx",
+  "src/features/Upload/components/UploadSidePanelDicomTag.tsx",
+  "src/features/Upload/components/UploadSidePanelImage.tsx",
+  "src/features/Upload/services/UploadService.tsx",
+  "src/pages/Upload.tsx",
+  "src/store/store.ts"
+]

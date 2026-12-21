@@ -1,8 +1,9 @@
+import { groupSeries } from "@/features/Worklist/services/groupSeries";
 import useApiClient from "@/api/ApiContainer";
 import Modal from "@/component/Modal";
 import processing from "@/assets/processing.png";
 import useStore from "@/store/store";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useDataSourceId } from "@/hooks";
 import styled from "styled-components";
 import { useQueryClient } from "@tanstack/react-query";
@@ -11,10 +12,9 @@ import dcmjs from "dcmjs";
 import { useAuth } from "react-oidc-context";
 import JSZip from "jszip";
 import { useMetaData } from "@/react-query-hook/useMetaData";
-import { useSeries } from "@/react-query-hook/useSeries";
+import { useWorklistSeries } from "@/react-query-hook/useSeries";
 import { useRendered } from "@/react-query-hook";
 import { Skeleton } from "@radix-ui/themes";
-import WorklistService from "@/features/Worklist/services/WorklistService";
 import streamSaver from "streamsaver";
 const { DicomMetaDictionary } = dcmjs.data;
 
@@ -25,40 +25,21 @@ const DownloadModal = ({ studyInstanceUID, handleClose }) => {
     isDemo,
     setIsBulkHandlerModalOpen,
     selectedSeriesIndex,
-    seriesThumbnailInstanceUIDs,
-    setSeriesThumbnailInstanceUIDs,
-    mergeStudyMetaDataFrame,
   } = useStore();
 
   // const [seriesList, setSeriesList] = useState([]);
-  const [selectedSeriesList, setSelectedSeriesList] = useState([]);
+  const [selectedSeriesList, setSelectedSeriesList] = useState<string[]>([]);
   let { dataSourceId } = useDataSourceId();
   if (isDemo) dataSourceId = "demo";
   const [requestPending, setRequestPending] = useState(false);
   const queryClient = useQueryClient();
   const auth = useAuth();
-  const { data: series } = useSeries();
-  const { data: metaData, isFetching: isMetaDataFetching } =
-    useMetaData(studyInstanceUID);
-
-  const worklistService = useMemo(() => new WorklistService(), []);
+  const { data: series } = useWorklistSeries();
+  const { data: metaData } = useMetaData(studyInstanceUID);
 
   // store 의 seriesTableDict 는 output 이 숨겨진 형태이므로
   // 모든 데이터를 담은 버전으로 재생성
-  const seriesTableDict = useMemo(() => {
-    const _series = series.map(DicomMetaDictionary.naturalizeDataset);
-    const _seriesTableDict = _series.reduce((acc, curr) => {
-      if (!acc[curr.StudyInstanceUID]) {
-        acc[curr.StudyInstanceUID] = [];
-      }
-      acc[curr.StudyInstanceUID].push(curr);
-      return acc;
-    }, {});
-    Object.values(_seriesTableDict).forEach((seriesList) => {
-      seriesList.sort((a, b) => a.SeriesNumber - b.SeriesNumber);
-    });
-    return _seriesTableDict;
-  }, [series]);
+  const seriesTableDict = useMemo(() => groupSeries(series), [series]);
 
   const onSubmitTransaction = async (
     e: React.MouseEvent<HTMLButtonElement>
@@ -128,6 +109,7 @@ const DownloadModal = ({ studyInstanceUID, handleClose }) => {
           const dicomList = await client.retrieveSeries({
             studyInstanceUID: studyInstanceUID,
             seriesInstanceUID: seriesUID,
+            request: {},
           });
 
           // 시리즈의 DICOM 파일들을 해당 폴더에 추가
@@ -194,26 +176,6 @@ const DownloadModal = ({ studyInstanceUID, handleClose }) => {
     }
   };
 
-  useEffect(() => {
-    if (isMetaDataFetching) return;
-    const df = worklistService.jsonToDataFrame(metaData.data);
-    mergeStudyMetaDataFrame(studyInstanceUID, df);
-    const groupBySeries = df.groupby(["SeriesInstanceUID"]);
-    let seriesUIDs = Object.keys(groupBySeries.colDict);
-    seriesUIDs.forEach((uid) => {
-      const thisSeries = groupBySeries.getGroup([uid]);
-      const sortedSeries = [...thisSeries.$data.map((l) => l[3])].sort(
-        (a, b) => a.InstanceNumber - b.InstanceNumber
-      );
-      const sample = sortedSeries[Math.floor(sortedSeries.length / 2)];
-      if (seriesThumbnailInstanceUIDs[sample.SeriesInstanceUID]) return;
-      setSeriesThumbnailInstanceUIDs((prev) => ({
-        ...prev,
-        [sample.SeriesInstanceUID]: sample.SOPInstanceUID,
-      }));
-    });
-  }, [metaData, isMetaDataFetching]);
-
   const handleOpenBulkDownloadClick = () => {
     setIsBulkHandlerModalOpen(true);
     handleClose();
@@ -259,7 +221,7 @@ const DownloadModal = ({ studyInstanceUID, handleClose }) => {
               checked={
                 selectedSeriesList.length ==
                   seriesTableDict[studyInstanceUID].length &&
-                seriesTableDict[studyInstanceUID].length
+                seriesTableDict[studyInstanceUID].length > 0
               }
             />{" "}
             All
@@ -321,7 +283,7 @@ const DownloadModal = ({ studyInstanceUID, handleClose }) => {
                             studyUID={studyInstanceUID}
                             seriesUID={el.SeriesInstanceUID}
                             instanceUID={
-                              seriesThumbnailInstanceUIDs[el.SeriesInstanceUID]
+                              metaData?.get(el.SeriesInstanceUID)?.thumbnailUID
                             }
                             instance={el}
                           />

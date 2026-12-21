@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{label}} · Worklist 성능 비교</title>
+  <style>
+    * { box-sizing: border-box }
+    body {
+      display: flex; flex-direction: column; height: 100vh; margin: 0;
+      background: #101a26; color: #f5f8fa; font: 14px system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main { padding: 14px 22px 12px }
+    header, nav, footer, #history { display: flex; align-items: center; gap: 8px }
+    header, footer { flex-wrap: wrap }
+    h1 { font-size: 18px; margin: 0 6px 0 0 }
+    a { color: #b6c9e0; text-underline-offset: 4px }
+    #status { margin-left: auto; padding-right: 8px }
+    button {
+      padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer;
+      border-radius: 6px; border: 1px solid #364a60; background: #203146; color: inherit;
+    }
+    #grow { color: #0c2425; background: #63e3c6; border-color: transparent }
+    button:disabled { opacity: .45; cursor: default }
+    button:enabled:hover { filter: brightness(1.14) }
+    dl { display: grid; grid-template-columns: repeat(7, 1fr); margin: 14px 0 10px }
+    dt, footer { color: #b6c9e0; font-size: 13px }
+    dd { margin: 3px 0; font-size: 19px; font-weight: 600 }
+    #latency, #delay { color: #70e8ce }
+    #history { flex: 1; gap: 4px; min-width: 300px }
+    #history span {
+      flex: 1; background: #233349; border-radius: 3px; padding: 3px 0;
+      text-align: center; font-size: 12px; color: white;
+    }
+    #history .normal { background: #186155 }
+    #history .slow { background: #885617 }
+    #history .long { background: #a63d31 }
+    #note { margin-left: auto; font-size: 12px }
+    #track { height: 4px; background: #324458; overflow: hidden; flex-shrink: 0 }
+    #pulse { height: 100%; width: 8%; background: #63e3c6 }
+    iframe { flex: 1; min-height: 360px; width: 100%; border: 0 }
+    @media (max-width: 950px) {
+      dl { grid-template-columns: repeat(4, 1fr); gap: 4px }
+      dd { font-size: 16px }
+      #status { margin-left: 0 }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Worklist · {{label}}</h1>
+      <a href="{{otherOrigin}}/" target="_blank" rel="noopener">{{otherLabel}} 열기 ↗</a>
+      <span id="status" role="status">첫 목록 준비 중</span>
+      <nav>
+        <button id="grow" disabled>누적 시작</button>
+        <button id="fixed" disabled>고정량 반복</button>
+        <button id="stop" disabled>중지</button>
+        <button id="reset">초기화</button>
+      </nav>
+    </header>
+    <dl>
+      <div><dt>시리즈 수</dt><dd id="count">–</dd></div>
+      <div><dt>JS 힙</dt><dd id="heap">–</dd></div>
+      <div><dt>회차 최대 프레임 간격</dt><dd id="gap">–</dd></div>
+      <div><dt>전체 최대 간격</dt><dd id="maxgap">–</dd></div>
+      <div><dt>클릭 → 화면 갱신</dt><dd id="latency">행을 눌러 보세요</dd></div>
+      <div><dt>입력 대기</dt><dd id="delay">–</dd></div>
+      <div><dt>클릭 1초 후</dt><dd id="result">–</dd></div>
+    </dl>
+    <footer>
+      회차별 최대 프레임 간격 (ms)
+      <div id="history"></div>
+      <span id="note"></span>
+    </footer>
+  </main>
+  <div id="track"><div id="pulse"></div></div>
+  <iframe id="app" title="Worklist {{label}}"></iframe>
+  <script>const workload = {{workload}};</script>
+  <script src="/panel.js"></script>
+</body>
+</html>

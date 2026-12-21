@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from "react";
+import { groupSeries, type WorklistSeries } from "@/features/Worklist/services/groupSeries";
+import { useState, useMemo } from "react";
 import styled from "styled-components";
 import Modal from "@/component/Modal";
 import useStore from "@/store/store";
@@ -16,9 +17,8 @@ import headCircuit from "@/assets/headCircuit.png";
 import { api } from "dicomweb-client";
 import JSZip from "jszip";
 import { useAuth } from "react-oidc-context";
-import { useRendered, useSeries } from "@/react-query-hook";
+import { useRendered, useWorklistSeries } from "@/react-query-hook";
 import { useMetaData } from "@/react-query-hook/useMetaData";
-import WorklistService from "@/features/Worklist/services/WorklistService";
 import { Checkbox } from "antd";
 import { SyncOutlined } from "@ant-design/icons";
 import streamSaver from "streamsaver";
@@ -68,32 +68,16 @@ const BulkHandlerModal = ({ handleClose }) => {
     dataSourceId,
     isDemo,
     accessToken,
-    seriesThumbnailInstanceUIDs,
-    setSeriesThumbnailInstanceUIDs,
     solutionConfigs,
   } = useStore();
   const [isDownloading, setIsDownloading] = useState(false);
   const [showTransactionModal, setShowTransactionModal] = useState(false);
   const [selectedAiSolution, setSelectedAiSolution] = useState(null);
-  const worklistService = useMemo(() => new WorklistService(), []);
   const apiClient = useApiClient();
-  const { data: series, isLoading: isSeriesLoading } = useSeries();
-  const seriesTableDict = useMemo(() => {
-    const _series = series.map(DicomMetaDictionary.naturalizeDataset);
-    const _seriesTableDict = _series.reduce((acc, curr) => {
-      if (!acc[curr.StudyInstanceUID]) {
-        acc[curr.StudyInstanceUID] = [];
-      }
-      acc[curr.StudyInstanceUID].push(curr);
-      return acc;
-    }, {});
-    Object.values(_seriesTableDict).forEach((seriesList) => {
-      seriesList.sort((a, b) => a.SeriesNumber - b.SeriesNumber);
-    });
-    return _seriesTableDict;
-  }, [series]);
+  const { data: series, isLoading: isSeriesLoading } = useWorklistSeries();
+  const seriesTableDict = useMemo(() => groupSeries(series), [series]);
 
-  const [checkedSeriesUIDs, setCheckedSeriesUIDs] = useState({});
+  const [checkedSeriesUIDs, setCheckedSeriesUIDs] = useState<Record<string, boolean>>({});
   const [selectedStudyUID, setSelectedStudyUID] = useState<string | null>(null);
   const checkedStudyUIDs = useMemo(() => {
     return Object.entries(seriesTableDict).reduce(
@@ -155,7 +139,7 @@ const BulkHandlerModal = ({ handleClose }) => {
       setCheckedSeriesUIDs({});
     } else {
       setCheckedSeriesUIDs(
-        Object.values(seriesTableDict).reduce((acc, seriesList) => {
+        Object.values(seriesTableDict).reduce<Record<string, boolean>>((acc, seriesList) => {
           seriesList.forEach((series) => {
             acc[series.SeriesInstanceUID] = true;
           });
@@ -329,7 +313,7 @@ const BulkHandlerModal = ({ handleClose }) => {
     if (isDemo) return alert("Not allowed in demo mode.");
 
     try {
-      const targetSeriesList = Object.keys(checkedSeriesUIDs).reduce(
+      const targetSeriesList = Object.keys(checkedSeriesUIDs).reduce<WorklistSeries[]>(
         (acc, seriesUID) => {
           Object.values(seriesTableDict).forEach((seriesList) => {
             const series = seriesList.find(
@@ -417,34 +401,9 @@ const BulkHandlerModal = ({ handleClose }) => {
     }
   };
 
-  const SeriesList = ({
-    studyInstanceUID,
-    seriesThumbnailInstanceUIDs,
-    setSeriesThumbnailInstanceUIDs,
-  }) => {
+  const SeriesList = ({ studyInstanceUID }: { studyInstanceUID: string | null }) => {
     const { data: metaData } = useMetaData(studyInstanceUID);
-
-    useEffect(() => {
-      if (!metaData) return;
-      const df = worklistService.jsonToDataFrame(metaData.data);
-      const groupBySeries = df.groupby(["SeriesInstanceUID"]);
-      let seriesUIDs = Object.keys(groupBySeries.colDict);
-      const _seriesThumbnailInstanceUIDs = {};
-      seriesUIDs.forEach((uid) => {
-        const thisSeries = groupBySeries.getGroup([uid]);
-        const sample =
-          thisSeries.$data[Math.floor(thisSeries.$data.length / 2)][3];
-        if (seriesThumbnailInstanceUIDs[sample.SeriesInstanceUID]) return;
-        _seriesThumbnailInstanceUIDs[sample.SeriesInstanceUID] =
-          sample.SOPInstanceUID;
-      });
-      if (Object.keys(_seriesThumbnailInstanceUIDs).length > 0) {
-        setSeriesThumbnailInstanceUIDs((prev) => ({
-          ...prev,
-          ..._seriesThumbnailInstanceUIDs,
-        }));
-      }
-    }, [metaData]);
+    if (!studyInstanceUID) return null;
 
     return (
       <>
@@ -465,7 +424,7 @@ const BulkHandlerModal = ({ handleClose }) => {
                 studyUID={series.StudyInstanceUID}
                 seriesUID={series.SeriesInstanceUID}
                 instanceUID={
-                  seriesThumbnailInstanceUIDs[series.SeriesInstanceUID]
+                  metaData?.get(series.SeriesInstanceUID)?.representative.SOPInstanceUID
                 }
                 instance={series}
               />
@@ -644,10 +603,6 @@ const BulkHandlerModal = ({ handleClose }) => {
                 <SeriesList
                   key={selectedStudyUID}
                   studyInstanceUID={selectedStudyUID}
-                  seriesThumbnailInstanceUIDs={seriesThumbnailInstanceUIDs}
-                  setSeriesThumbnailInstanceUIDs={
-                    setSeriesThumbnailInstanceUIDs
-                  }
                 />
               </GridContent>
             </GridItem>

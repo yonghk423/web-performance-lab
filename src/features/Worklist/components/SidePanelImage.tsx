@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { StudyInstance } from "../services/studyMetadata";
 import * as RadixTabs from "@radix-ui/react-tabs";
 import styled from "styled-components";
 import SeriesThumbnailPreview from "@/features/Worklist/components/SeriesThumbnailPreview";
@@ -11,9 +12,15 @@ import processing from "@/assets/processing.png";
 
 import DropButtonWithMenu from "@/component/DropButtonWithMenu";
 
-const SidePanelImage = () => {
+interface SidePanelImageProps {
+  instances?: StudyInstance[];
+  canCompare: boolean;
+  showResult: boolean;
+  setShowResult: (show: boolean) => void;
+}
+
+const SidePanelImage = ({ instances, canCompare, showResult, setShowResult }: SidePanelImageProps) => {
   const [selectedTab, setSelectedTab] = useState("Original");
-  const [denoiseSwitch, setDenoiseSwitch] = useState(true);
   const {
     selectedTransaction,
     setSelectedTransaction,
@@ -41,10 +48,6 @@ const SidePanelImage = () => {
     [selectedSeriesList, selectedSeriesIndex]
   );
 
-  const handleSwitchChange = () => {
-    setDenoiseSwitch((prev) => !prev);
-  };
-
   const renderStatusIcon = (status) => {
     switch (status) {
       case "COMPLETED":
@@ -65,10 +68,6 @@ const SidePanelImage = () => {
   useEffect(() => {
     setOutputIndex(0);
   }, [selectedStudyIndex, selectedSeriesIndex, selectedTransaction]);
-
-  useEffect(() => {
-    console.log("side panel");
-  }, []);
 
   return (
     <RootContainer
@@ -188,136 +187,67 @@ const SidePanelImage = () => {
           </SelectWrapper>
         </StyledTabsList>
       </StyledTabsRoot>
-      <>
-        {/* Original Series Thumbnail */}
-        {!selectedTransaction && (
+      {(!selectedTransaction || selectedTransaction.status === "COMPLETED") && (
+        <>
+          {canCompare ? (
+            <SwitchWrapper>
+              <SwitchRoot
+                id="denoise-mode"
+                checked={showResult}
+                onCheckedChange={setShowResult}
+              >
+                <SwitchThumb />
+              </SwitchRoot>
+              <Label
+                style={{
+                  color: "white",
+                  fontSize: "13px",
+                  padding: "0 10px",
+                }}
+                htmlFor="denoise-mode"
+              >
+                {selectedTransaction?.process[
+                  selectedTransaction?.process.length - 1
+                ].app_name == "ClariACE"
+                  ? "Boosted Image"
+                  : "Denoised Image"}
+              </Label>
+            </SwitchWrapper>
+          ) : (
+            <MiniToolBar>
+              <div style={{ flexGrow: 1 }}></div>
+              {selectedTransaction?.output?.length > 1 && (
+                <>
+                  <span style={{ color: "#fff" }}>AI Results:&nbsp;</span>
+                  {selectedTransaction.output.map((o, i) => (
+                    <OutputButton
+                      $isSelected={i == outputIndex}
+                      key={o.series_instance_uid}
+                      onClick={() => setOutputIndex(i)}
+                    >
+                      {String(i + 1)}
+                    </OutputButton>
+                  ))}
+                </>
+              )}
+            </MiniToolBar>
+          )}
+          <SeriesThumbnailPreview instances={instances} />
+        </>
+      )}
+
+      {/* Transaction 상태가 완료되지 않았을 때 */}
+      {selectedTransaction?.status != null &&
+        selectedTransaction?.status !== "COMPLETED" && (
           <>
             <MiniToolBar />
-            <SeriesThumbnailPreview
-              key={selectedSeriesList[selectedSeriesIndex]?.SeriesInstanceUID}
-              selectedSeriesUID={
-                selectedSeriesList[selectedSeriesIndex]?.SeriesInstanceUID
-              }
-            />
+            <SeriesThumbnailPreviewContainer>
+              <ImgPlaceholder>
+                <PlaceholderText>Preview Unavailable</PlaceholderText>
+              </ImgPlaceholder>
+            </SeriesThumbnailPreviewContainer>
           </>
         )}
-
-        {/* Transaction이 완료되었을 때 */}
-        {selectedTransaction?.status === "COMPLETED" && (
-          <>
-            {["ClariCT.AI", "ClariACE", "ClariPET-CT"].includes(
-              selectedTransaction?.process[
-                selectedTransaction?.process.length - 1
-              ].app_name
-            ) && (
-              <>
-                <SwitchWrapper>
-                  <SwitchRoot
-                    id="denoise-mode"
-                    checked={denoiseSwitch}
-                    onCheckedChange={handleSwitchChange}
-                  >
-                    <SwitchThumb />
-                  </SwitchRoot>
-                  <Label
-                    style={{
-                      color: "white",
-                      fontSize: "13px",
-                      padding: "0 10px",
-                    }}
-                    htmlFor="denoise-mode"
-                  >
-                    {selectedTransaction?.process[
-                      selectedTransaction?.process.length - 1
-                    ].app_name == "ClariACE"
-                      ? "Boosted Image"
-                      : "Denoised Image"}
-                  </Label>
-                </SwitchWrapper>
-                <SeriesThumbnailPreview
-                  style={{
-                    visibility: denoiseSwitch ? "hidden" : "visible",
-                    position: denoiseSwitch ? "absolute" : "relative",
-                  }}
-                  key={
-                    selectedTransaction.input[0]["series_instance_uid"] +
-                    denoiseSwitch
-                  }
-                  selectedSeriesUID={
-                    selectedTransaction.input[0]["series_instance_uid"]
-                  }
-                  shouldLoad={!denoiseSwitch}
-                />
-                <SeriesThumbnailPreview
-                  key={
-                    selectedTransaction.output[0]["series_instance_uid"] +
-                    denoiseSwitch
-                  }
-                  style={{
-                    visibility: denoiseSwitch ? "visible" : "hidden",
-                    position: denoiseSwitch ? "relative" : "absolute",
-                  }}
-                  selectedSeriesUID={
-                    selectedTransaction.output[0]["series_instance_uid"]
-                  }
-                  shouldLoad={denoiseSwitch}
-                />
-              </>
-            )}
-
-            {!["ClariCT.AI", "ClariACE", "ClariPET-CT"].includes(
-              selectedTransaction?.process[
-                selectedTransaction?.process.length - 1
-              ].app_name
-            ) && (
-              <>
-                <MiniToolBar>
-                  <div style={{ flexGrow: 1 }}></div>
-                  {selectedTransaction.output.length > 1 && (
-                    <>
-                      <span style={{ color: "#fff" }}>AI Results:&nbsp;</span>
-                      {selectedTransaction.output.map((o, i) => (
-                        <OutputButton
-                          $isSelected={i == outputIndex}
-                          key={o.series_instance_uid}
-                          onClick={() => setOutputIndex(i)}
-                        >
-                          {String(i + 1)}
-                        </OutputButton>
-                      ))}
-                    </>
-                  )}
-                </MiniToolBar>
-                <SeriesThumbnailPreview
-                  key={
-                    selectedTransaction.output?.[outputIndex][
-                      "series_instance_uid"
-                    ]
-                  }
-                  selectedSeriesUID={
-                    selectedTransaction.output?.[outputIndex][
-                      "series_instance_uid"
-                    ]
-                  }
-                />
-              </>
-            )}
-          </>
-        )}
-
-        {/* Transaction 상태가 완료되지 않았을 때 */}
-        {selectedTransaction?.status != null &&
-          selectedTransaction?.status !== "COMPLETED" && (
-            <>
-              <MiniToolBar />
-              <SeriesThumbnailPreviewContainer>
-                <ImgPlaceholder>
-                  <PlaceholderText>Preview Unavailable</PlaceholderText>
-                </ImgPlaceholder>
-              </SeriesThumbnailPreviewContainer>
-            </>
-          )}
-      </>
     </RootContainer>
   );
 };

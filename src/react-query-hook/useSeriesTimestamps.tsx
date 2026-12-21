@@ -28,6 +28,8 @@ export const useSeriesTimestamps = () => {
     enabled: isDemo || !!dataSourceId,
     refetchOnMount: false,
     refetchOnWindowFocus: false,
+    structuralSharing: false,
+    gcTime: 0,
     staleTime: 1000,
   });
 };

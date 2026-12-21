@@ -1,8 +1,10 @@
+import { groupSeries, type WorklistSeries, type SeriesByStudy } from "@/features/Worklist/services/groupSeries";
+import { runWorklistUpdate } from "@/features/Worklist/services/runWorklistUpdate";
 import React, { Suspense, lazy, useEffect } from "react";
 import styled from "styled-components";
 import {
   useTransaction,
-  useSeries,
+  useWorklistSeries,
   useSeriesTimestamps,
 } from "@/react-query-hook";
 import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels";
@@ -17,17 +19,15 @@ import { useNavigate } from "react-router-dom";
 import dayjs from "dayjs";
 import WorklistTable from "@/features/Worklist/components/WorklistTable";
 import aiSolutions from "@/assets/aiSolutions.json";
-import dcmjs from "dcmjs";
 import { checkHiddenSeries } from "@/features/Worklist/services/checkHiddenSeries";
 import { useQueryClient } from "@tanstack/react-query";
 
-const { DicomMetaDictionary } = dcmjs.data;
 const TransactionConfigModal = lazy(() =>
   import("@/features/Transaction/components/TransactionConfigModal")
 );
 
 const Worklist = () => {
-  const { data: series, isFetching: isSeriesFetching } = useSeries();
+  const { data: series, isFetching: isSeriesFetching } = useWorklistSeries();
 
   const { data: transactions, isFetching: isTransactionsFetching } =
     useTransaction();
@@ -37,13 +37,6 @@ const Worklist = () => {
   const navigate = useNavigate();
 
   const {
-    setSeriesTableDict,
-    setStudyTableList,
-    setSeriesTransactionDict,
-    setStudyTransactionDict,
-    setSeriesTimestampDict,
-    setSeriesRecentUpdateDict,
-    setStudyRecentUpdateDict,
     filters,
     worklistSort,
     configModal,
@@ -53,6 +46,7 @@ const Worklist = () => {
   } = useStore();
 
   const queryClient = useQueryClient();
+  const [prepared, setPrepared] = React.useState(false);
 
   useEffect(() => {
     queryClient.invalidateQueries({
@@ -64,28 +58,10 @@ const Worklist = () => {
     });
   }, []);
 
-  useEffect(() => {
-    if (
-      isSeriesFetching ||
-      isTransactionsFetching ||
-      isSeriesTimestampsFetching ||
-      !series
-    )
-      return;
+  function* buildWorklist() {
+    let seriesTableDict = groupSeries(series);
 
-    const _series = series.map(DicomMetaDictionary.naturalizeDataset);
-    let seriesTableDict = _series.reduce((acc, curr) => {
-      if (!acc[curr.StudyInstanceUID]) {
-        acc[curr.StudyInstanceUID] = [];
-      }
-      acc[curr.StudyInstanceUID].push(curr);
-      return acc;
-    }, {});
-
-    Object.values(seriesTableDict).forEach((instances) => {
-      instances.sort((a, b) => Number(a.SeriesNumber) - Number(b.SeriesNumber));
-    });
-
+    yield;
     let studyTableList = Object.keys(seriesTableDict).map(
       (studyInstanceUID) => {
         return {
@@ -104,6 +80,7 @@ const Worklist = () => {
       }
     );
 
+    yield;
     const studyTransactionDict = transactions.reduce((acc, curr) => {
       const studyInstanceUID = curr.input[0].study_instance_uid;
       if (!acc[studyInstanceUID]) {
@@ -149,7 +126,8 @@ const Worklist = () => {
       return acc;
     }, {});
 
-    let _seriesTableDict = {};
+    yield;
+    const _seriesTableDict: SeriesByStudy = {};
     Object.entries(seriesTableDict).forEach(
       ([studyInstanceUID, seriesList]) => {
         const seriesUIDs = seriesList.map((series) => series.SeriesInstanceUID);
@@ -167,6 +145,7 @@ const Worklist = () => {
     );
     seriesTableDict = _seriesTableDict;
 
+    yield;
     // input 영상으로 CT.AI 를 실행하여 output 영상 생성
     // output 영상으로 Metabo 실행하여 report 영상 생성
     // 이때 Metabo transaction 은 input 영상에 같이 잡혀야 함.
@@ -182,6 +161,7 @@ const Worklist = () => {
       return acc;
     }, {});
 
+    yield;
     const seriesTransactionDict = transactions.reduce((acc, curr) => {
       let seriesInstanceUID = curr.input[0].series_instance_uid;
       if (mappingTable[seriesInstanceUID]) {
@@ -221,6 +201,7 @@ const Worklist = () => {
       return acc;
     }, {});
 
+    yield;
     const seriesTimestampDict = seriesTimestamps.reduce((acc, curr) => {
       if (!acc[curr.series_instance_uid]) {
         acc[curr.series_instance_uid] = curr.create_or_update_at * 1000;
@@ -228,7 +209,12 @@ const Worklist = () => {
       return acc;
     }, {});
 
-    const seriesRecentUpdateDict = _series.reduce((acc, curr) => {
+    yield;
+    const formattedMinutes = new Map<number, string>();
+    const seriesRecentUpdateDict: Record<string, string> = {};
+    for (let i = 0; i < series.length; i++) {
+      if (i > 0 && i % 500 === 0) yield;
+      const curr: WorklistSeries = series[i];
       const seriesInstanceUID = curr.SeriesInstanceUID;
       if (seriesTransactionDict[seriesInstanceUID]) {
         const seriesRecentUpdate = seriesTransactionDict[
@@ -247,35 +233,37 @@ const Worklist = () => {
         }, 0);
 
         // TODO: 국가 별로 시간 조정
-        acc[seriesInstanceUID] = dayjs(seriesRecentUpdate)
+        seriesRecentUpdateDict[seriesInstanceUID] = dayjs(seriesRecentUpdate)
           .add(9, "hours")
           .format("YY-MM-DD HH:mm");
-        return acc;
+        continue;
       }
 
       if (seriesTimestampDict[seriesInstanceUID]) {
-        acc[seriesInstanceUID] = dayjs(
-          seriesTimestampDict[seriesInstanceUID]
-        ).format("YY-MM-DD HH:mm");
-        return acc;
+        const timestamp = seriesTimestampDict[seriesInstanceUID];
+        const minute = Math.floor(timestamp / 60000);
+        let formatted = formattedMinutes.get(minute);
+        if (!formatted) {
+          formatted = dayjs(timestamp).format("YY-MM-DD HH:mm");
+          formattedMinutes.set(minute, formatted);
+        }
+        seriesRecentUpdateDict[seriesInstanceUID] = formatted;
+        continue;
       }
 
-      acc[seriesInstanceUID] = "Unknown";
-      return acc;
-    }, {});
+      seriesRecentUpdateDict[seriesInstanceUID] = "Unknown";
+    }
 
+    yield;
     const studyRecentUpdateDict = Object.entries(seriesTableDict).reduce(
-      (acc, [studyInstanceUID, seriesList]) => {
+      (acc: Record<string, string>, [studyInstanceUID, seriesList]) => {
         const myRecent = seriesList.reduce((acc2, curr) => {
           if (seriesRecentUpdateDict[curr.SeriesInstanceUID] !== "Unknown") {
             if (acc2 === "Unkown") {
               acc2 = seriesRecentUpdateDict[curr.SeriesInstanceUID];
             } else {
-              if (
-                dayjs(
-                  "20" + seriesRecentUpdateDict[curr.SeriesInstanceUID]
-                ).isAfter(dayjs("20" + acc2))
-              ) {
+              // Both values have the same fixed-width YY-MM-DD HH:mm format.
+              if (seriesRecentUpdateDict[curr.SeriesInstanceUID] > acc2) {
                 acc2 = seriesRecentUpdateDict[curr.SeriesInstanceUID];
               }
             }
@@ -288,6 +276,7 @@ const Worklist = () => {
       {}
     );
 
+    yield;
     // filter
     studyTableList = studyTableList.filter((study) => {
       if (filters.aiService) {
@@ -313,13 +302,16 @@ const Worklist = () => {
       return true;
     });
 
+    yield;
     // sort
     studyTableList.sort((a, b) => {
       if (worklistSort === "Last Update" || !worklistSort) {
-        const diff = dayjs(
-          "20" + studyRecentUpdateDict[b.StudyInstanceUID]
-        ).diff(dayjs("20" + studyRecentUpdateDict[a.StudyInstanceUID]));
-        return diff > 0 ? 1 : -1;
+        const left = studyRecentUpdateDict[a.StudyInstanceUID];
+        const right = studyRecentUpdateDict[b.StudyInstanceUID];
+        if (left === right) return 0;
+        if (left === "Unkown") return 1;
+        if (right === "Unkown") return -1;
+        return right > left ? 1 : -1;
       }
 
       if (worklistSort === "AI Service") {
@@ -348,15 +340,33 @@ const Worklist = () => {
           ) || 1000;
         return aAppScore > bAppScore ? 1 : -1;
       }
+      return 0;
     });
-    setStudyTableList(studyTableList);
-    setSeriesTableDict(seriesTableDict);
-    setSeriesTransactionDict(seriesTransactionDict);
-    setStudyTransactionDict(studyTransactionDict);
+    yield;
+    useStore.setState({
+      studyTableList,
+      seriesTableDict,
+      seriesTransactionDict,
+      studyTransactionDict,
+      seriesTimestampDict,
+      seriesRecentUpdateDict,
+      studyRecentUpdateDict,
+    });
+    setPrepared(true);
+  }
 
-    setSeriesTimestampDict(seriesTimestampDict);
-    setSeriesRecentUpdateDict(seriesRecentUpdateDict);
-    setStudyRecentUpdateDict(studyRecentUpdateDict);
+  useEffect(() => {
+    if (
+      isSeriesFetching ||
+      isTransactionsFetching ||
+      isSeriesTimestampsFetching ||
+      !series ||
+      !transactions ||
+      !seriesTimestamps
+    )
+      return;
+
+    return runWorklistUpdate(buildWorklist());
   }, [
     isSeriesFetching,
     isTransactionsFetching,
@@ -370,11 +380,20 @@ const Worklist = () => {
 
   useEffect(() => {
     setIsDemo(false);
-    setStudyTableList([]);
+    useStore.setState({ studyTableList: [] });
     setSelectedStudyIndex(null);
     return () => {
-      setStudyTableList([]);
-      setSelectedStudyIndex(null);
+      useStore.setState({
+        studyTableList: [],
+        selectedStudyIndex: null,
+        selectedSeriesIndex: null,
+        seriesTableDict: {},
+        seriesTransactionDict: {},
+        studyTransactionDict: {},
+        seriesTimestampDict: {},
+        seriesRecentUpdateDict: {},
+        studyRecentUpdateDict: {},
+      });
     };
   }, []);
 
@@ -431,7 +450,7 @@ const Worklist = () => {
               <div className="workListContent">
                 <CurrentViewHeader />
                 <TableOption />
-                <WorklistTable />
+                <WorklistTable preparing={!prepared && !!series && !!transactions && !!seriesTimestamps} />
               </div>
             </Panel>
             <PanelResizeHandle className="panel-resize-horizontalHandle" />

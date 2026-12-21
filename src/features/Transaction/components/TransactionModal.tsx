@@ -3,7 +3,9 @@ import useApiClient from "@/api/ApiContainer";
 import Modal from "@/component/Modal";
 import processing from "@/assets/processing.png";
 import useStore from "@/store/store";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { useMetaData } from "@/react-query-hook/useMetaData";
+import type { StudyInstance } from "@/features/Worklist/services/studyMetadata";
 import { useDataSourceId } from "@/hooks";
 import styled from "styled-components";
 import NewTransactionAiSolution from "./NewTransactionAiSolution";
@@ -17,12 +19,11 @@ type AiSolution = (typeof aiSolutions)[number];
 interface SeriesRow {
   studyInstanceUID: string;
   seriesInstanceUID: string;
-  dataset: { SeriesNumber: string | number; SeriesDescription: string };
+  dataset: StudyInstance;
 }
 
 const TransactionModal = ({ studyInstanceUID, handleClose }) => {
   const {
-    metaDataFrame,
     thumbnails,
     addThumbnail,
     messageAPI,
@@ -30,7 +31,15 @@ const TransactionModal = ({ studyInstanceUID, handleClose }) => {
     solutionConfigs,
     setIsBulkHandlerModalOpen,
   } = useStore();
-  const [seriesList, setSeriesList] = useState<SeriesRow[]>([]);
+  const { data: metaData } = useMetaData(studyInstanceUID);
+  const seriesList = useMemo<SeriesRow[]>(() => {
+    if (!metaData) return [];
+    return Array.from(metaData, ([seriesInstanceUID, { representative }]) => ({
+      studyInstanceUID: representative.StudyInstanceUID,
+      seriesInstanceUID,
+      dataset: representative,
+    })).sort((a, b) => Number(a.dataset.SeriesNumber) - Number(b.dataset.SeriesNumber));
+  }, [metaData]);
   const [selectedSeriesList, setSelectedSeriesList] = useState<string[]>([]);
   const apiClient = useApiClient();
   let { dataSourceId } = useDataSourceId();
@@ -125,30 +134,8 @@ const TransactionModal = ({ studyInstanceUID, handleClose }) => {
   };
 
   useEffect(() => {
-    if (!metaDataFrame) return;
-    let studyDf = metaDataFrame.query(
-      metaDataFrame["StudyInstanceUID"].eq(studyInstanceUID)
-    );
-
-    const groupBySeries = studyDf.groupby(["SeriesInstanceUID"]);
-
-    let seriesUIDs = Object.keys(groupBySeries.colDict);
-    const _seriesList: SeriesRow[] = [];
-    seriesUIDs.forEach((uid) => {
-      const thisSeries = groupBySeries.getGroup([uid]);
-      const sampleRow =
-        thisSeries.$data[Math.floor(thisSeries.$data.length / 2)];
-      const colIndex = thisSeries.$columns.reduce(
-        (a, v, i) => ({ ...a, [v]: i }),
-        {}
-      );
-      const row = {
-        studyInstanceUID: sampleRow[colIndex["StudyInstanceUID"]],
-        seriesInstanceUID: sampleRow[colIndex["SeriesInstanceUID"]],
-        dataset: sampleRow[colIndex["dataset"]],
-      };
-      _seriesList.push(row);
-
+    seriesList.forEach((row) => {
+      const uid = row.seriesInstanceUID;
       if (!thumbnails[uid]) {
         if (
           !["CT", "PT", "MR", "CR", "DX", "MG"].includes(row.dataset.Modality)
@@ -174,11 +161,7 @@ const TransactionModal = ({ studyInstanceUID, handleClose }) => {
           });
       }
     });
-    _seriesList.sort(
-      (a, b) => Number(a.dataset.SeriesNumber) - Number(b.dataset.SeriesNumber)
-    );
-    setSeriesList(_seriesList);
-  }, [metaDataFrame]);
+  }, [seriesList]);
 
   useEffect(() => {
     if (!aiSolution || !selectedSeriesList.length) {
@@ -206,7 +189,7 @@ const TransactionModal = ({ studyInstanceUID, handleClose }) => {
     });
 
     setValidationMessages(updatedMessages);
-  }, [aiSolution, selectedSeriesList]);
+  }, [aiSolution, selectedSeriesList, seriesList]);
 
   const AISolutionRequirements = ({ aiSolution }) => {
     if (!aiSolution?.app_name) return null;

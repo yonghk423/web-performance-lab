@@ -1,7 +1,8 @@
+import { groupSeries, type SeriesByStudy } from "@/features/Worklist/services/groupSeries";
 import React, { useEffect } from "react";
 import styled from "styled-components";
 import {
-  useSeries,
+  useWorklistSeries,
   useTransaction,
   useSeriesTimestamps,
 } from "@/react-query-hook";
@@ -9,17 +10,15 @@ import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels";
 import WorkListTable from "@/features/Worklist/components/WorklistTable.tsx";
 import TableOption from "@/features/Worklist/components/TableOption";
 import CurrentViewHeader from "@/component/CurrentViewHeader";
-import WorklistService from "@/features/Worklist/services/WorklistService";
+import { checkHiddenSeries } from "@/features/Worklist/services/checkHiddenSeries";
 import useStore from "@/store/store";
 import WorklistSidePanel from "@/features/Worklist/components/WorklistSidePanel";
 import dayjs from "dayjs";
 import aiSolutions from "@/assets/aiSolutions.json";
-import dcmjs from "dcmjs";
 
-const { DicomMetaDictionary } = dcmjs.data;
 
 const DemoWorklist = () => {
-  const { data: series, isFetching: isSeriesFetching } = useSeries();
+  const { data: series, isFetching: isSeriesFetching } = useWorklistSeries();
   const { data: transactions, isFetching: isTransactionsFetching } =
     useTransaction();
   const { data: seriesTimestamps, isFetching: isSeriesTimestampsFetching } =
@@ -40,7 +39,6 @@ const DemoWorklist = () => {
     worklistSort,
   } = useStore();
 
-  const worklistService = new WorklistService();
 
   useEffect(() => {
     if (
@@ -53,18 +51,7 @@ const DemoWorklist = () => {
     )
       return;
 
-    const _series = series.map(DicomMetaDictionary.naturalizeDataset);
-    let seriesTableDict = _series.reduce((acc, curr) => {
-      if (!acc[curr.StudyInstanceUID]) {
-        acc[curr.StudyInstanceUID] = [];
-      }
-      acc[curr.StudyInstanceUID].push(curr);
-      return acc;
-    }, {});
-
-    Object.values(seriesTableDict).forEach((instances) => {
-      instances.sort((a, b) => Number(a.SeriesNumber) - Number(b.SeriesNumber));
-    });
+    let seriesTableDict = groupSeries(series);
 
     let studyTableList = Object.keys(seriesTableDict).map(
       (studyInstanceUID) => {
@@ -127,12 +114,12 @@ const DemoWorklist = () => {
       return acc;
     }, {});
 
-    let _seriesTableDict = {};
+    const _seriesTableDict: SeriesByStudy = {};
     Object.entries(seriesTableDict).forEach(
       ([studyInstanceUID, seriesList]) => {
         const filteredSeries = seriesList.filter(
           (series) =>
-            !worklistService.checkHiddenSeries(
+            !checkHiddenSeries(
               seriesList.map((s) => s.SeriesInstanceUID),
               studyTransactionDict[studyInstanceUID]?.transactionList || [],
               series.SeriesInstanceUID,
@@ -205,7 +192,7 @@ const DemoWorklist = () => {
       return acc;
     }, {});
 
-    const seriesRecentUpdateDict = _series.reduce((acc, curr) => {
+    const seriesRecentUpdateDict = series.reduce((acc, curr) => {
       const seriesInstanceUID = curr.SeriesInstanceUID;
       if (seriesTransactionDict[seriesInstanceUID]) {
         const seriesRecentUpdate = seriesTransactionDict[
@@ -306,8 +293,8 @@ const DemoWorklist = () => {
     studyTableList.sort((a, b) => {
       let aScore = 0;
       let bScore = 0;
-      aScore = a.PatientID > b.PatientID ? aScore + 10 : aScore;
-      bScore = b.PatientID > a.PatientID ? bScore + 10 : bScore;
+      aScore = (a.PatientID ?? "") > (b.PatientID ?? "") ? aScore + 10 : aScore;
+      bScore = (b.PatientID ?? "") > (a.PatientID ?? "") ? bScore + 10 : bScore;
       if (String(a.PatientName).search("ClariCT.AI") == -1) {
         aScore += 20000;
       }

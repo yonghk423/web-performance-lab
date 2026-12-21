@@ -1,0 +1,22 @@
+[
+  "src/features/Transaction/components/TransactionModal.tsx",
+  "src/features/Worklist/components/BulkHandlerModal.tsx",
+  "src/features/Worklist/components/DeleteModal.tsx",
+  "src/features/Worklist/components/DownloadModal.tsx",
+  "src/features/Worklist/components/SeriesListTable.tsx",
+  "src/features/Worklist/components/SeriesThumbnailPreview.tsx",
+  "src/features/Worklist/components/SidePanelImage.tsx",
+  "src/features/Worklist/components/SidePanelTag.tsx",
+  "src/features/Worklist/components/TableOption.tsx",
+  "src/features/Worklist/components/WorklistSidePanel.tsx",
+  "src/features/Worklist/components/WorklistTable.tsx",
+  "src/pages/DemoWorklist.tsx",
+  "src/pages/Worklist.tsx",
+  "src/react-query-hook/index.ts",
+  "src/react-query-hook/useMetaData.tsx",
+  "src/react-query-hook/useRendered.tsx",
+  "src/react-query-hook/useSeries.tsx",
+  "src/react-query-hook/useSeriesTimestamps.tsx",
+  "src/store/store.ts",
+  "src/features/Worklist/services/WorklistService.tsx"
+]

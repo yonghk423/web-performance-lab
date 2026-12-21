@@ -110,34 +110,6 @@ const useStore = create(
         : null;
     },
 
-    metaDataFrame: null,
-    mergeStudyMetaDataFrame: (studyUID, newData) => {
-      set((s) => {
-        if (s.metaDataFrame) {
-          let a = s.metaDataFrame.iloc({
-            rows: s.metaDataFrame["StudyInstanceUID"].eq(studyUID),
-          });
-          let dropped = s.metaDataFrame.drop({ index: a.$index });
-          try {
-            dropped.resetIndex({ inplace: true });
-          } catch (e) {
-            // console.log(e);
-            // return df;
-          }
-          return {
-            metaDataFrame: dropped.append(
-              newData,
-              Array.from(
-                { length: newData.$data.length },
-                (v, k) => k + dropped.shape[0]
-              )
-            ),
-          };
-        }
-        return { metaDataFrame: newData };
-      });
-    },
-
     thumbnails: {},
     addThumbnail: (uid, imgSrc) => {
       set((s) => {
@@ -384,15 +356,6 @@ const useStore = create(
       set({ isBulkHandlerModalOpen: val });
     },
 
-    seriesThumbnailInstanceUIDs: {},
-    setSeriesThumbnailInstanceUIDs: (prev) => {
-      prev instanceof Function
-        ? set((state) => ({
-            seriesThumbnailInstanceUIDs: prev(state.seriesThumbnailInstanceUIDs),
-          }))
-        : set({ seriesThumbnailInstanceUIDs: prev });
-    },
-    
     uploadStepKey: 0,
     setUploadStepKey: (prev) => {
       prev instanceof Function

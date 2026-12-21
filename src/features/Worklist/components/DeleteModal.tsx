@@ -1,17 +1,15 @@
+import { groupSeries } from "@/features/Worklist/services/groupSeries";
 import useApiClient from "@/api/ApiContainer";
 import Modal from "@/component/Modal";
 import useStore from "@/store/store";
 import processing from "@/assets/processing.png";
-import { useEffect, useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { useDataSourceId } from "@/hooks";
 import styled from "styled-components";
 import { useQueryClient } from "@tanstack/react-query";
-import { useRendered, useSeries } from "@/react-query-hook";
+import { useRendered, useWorklistSeries } from "@/react-query-hook";
 import { Skeleton } from "@radix-ui/themes";
 import { useMetaData } from "@/react-query-hook/useMetaData";
-import WorklistService from "@/features/Worklist/services/WorklistService";
-import dcmjs from "dcmjs";
-const { DicomMetaDictionary } = dcmjs.data;
 
 const DeleteModal = ({ studyInstanceUID, handleClose }) => {
   const {
@@ -21,43 +19,24 @@ const DeleteModal = ({ studyInstanceUID, handleClose }) => {
     selectedSeriesIndex,
     setSelectedSeriesIndex,
     setSelectedStudyIndex,
-    seriesThumbnailInstanceUIDs,
-    setSeriesThumbnailInstanceUIDs,
-    mergeStudyMetaDataFrame,
   } = useStore();
-  const [selectedSeriesList, setSelectedSeriesList] = useState([]);
+  const [selectedSeriesList, setSelectedSeriesList] = useState<string[]>([]);
   const apiClient = useApiClient();
   let { dataSourceId } = useDataSourceId();
   if (isDemo) dataSourceId = "demo";
   const [requestPending, setRequestPending] = useState(false);
   const queryClient = useQueryClient(); // 추가
-  const { data: series } = useSeries();
-  const { data: metaData, isFetching: isMetaDataFetching } =
-    useMetaData(studyInstanceUID);
+  const { data: series } = useWorklistSeries();
+  const { data: metaData } = useMetaData(studyInstanceUID);
 
   // store 의 seriesTableDict 는 output 이 숨겨진 형태이므로
   // 모든 데이터를 담은 버전으로 재생성
-  const seriesTableDict = useMemo(() => {
-    const _series = series.map(DicomMetaDictionary.naturalizeDataset);
-    const _seriesTableDict = _series.reduce((acc, curr) => {
-      if (!acc[curr.StudyInstanceUID]) {
-        acc[curr.StudyInstanceUID] = [];
-      }
-      acc[curr.StudyInstanceUID].push(curr);
-      return acc;
-    }, {});
-    Object.values(_seriesTableDict).forEach((seriesList) => {
-      seriesList.sort((a, b) => a.SeriesNumber - b.SeriesNumber);
-    });
-    return _seriesTableDict;
-  }, [series]);
+  const seriesTableDict = useMemo(() => groupSeries(series), [series]);
 
   const selectedSeriesUID = useMemo(() => {
     return seriesTableDict[studyInstanceUID]?.[selectedSeriesIndex]
       ?.SeriesInstanceUID;
   }, [seriesTableDict, studyInstanceUID, selectedSeriesIndex]);
-
-  const worklistService = useMemo(() => new WorklistService(), []);
 
   const onSubmitTransaction = async (
     e: React.MouseEvent<HTMLButtonElement>
@@ -147,27 +126,6 @@ const DeleteModal = ({ studyInstanceUID, handleClose }) => {
     }
   };
 
-  useEffect(() => {
-    // if (isMetaDataFetching) return;
-    if (isMetaDataFetching || !metaData?.data) return;
-    const df = worklistService.jsonToDataFrame(metaData.data);
-    mergeStudyMetaDataFrame(studyInstanceUID, df);
-    const groupBySeries = df.groupby(["SeriesInstanceUID"]);
-    let seriesUIDs = Object.keys(groupBySeries.colDict);
-    seriesUIDs.forEach((uid) => {
-      const thisSeries = groupBySeries.getGroup([uid]);
-      const sortedSeries = [...thisSeries.$data.map((l) => l[3])].sort(
-        (a, b) => a.InstanceNumber - b.InstanceNumber
-      );
-      const sample = sortedSeries[Math.floor(sortedSeries.length / 2)];
-      if (seriesThumbnailInstanceUIDs[sample.SeriesInstanceUID]) return;
-      setSeriesThumbnailInstanceUIDs((prev) => ({
-        ...prev,
-        [sample.SeriesInstanceUID]: sample.SOPInstanceUID,
-      }));
-    });
-  }, [metaData, isMetaDataFetching]);
-
   const handleOpenBulkDownloadClick = () => {
     setIsBulkHandlerModalOpen(true);
     handleClose();
@@ -213,7 +171,7 @@ const DeleteModal = ({ studyInstanceUID, handleClose }) => {
               checked={
                 selectedSeriesList?.length ==
                   seriesTableDict[studyInstanceUID]?.length &&
-                seriesTableDict[studyInstanceUID]?.length
+                !!seriesTableDict[studyInstanceUID]?.length
               }
             />{" "}
             All
@@ -271,7 +229,7 @@ const DeleteModal = ({ studyInstanceUID, handleClose }) => {
                             studyUID={studyInstanceUID}
                             seriesUID={el.SeriesInstanceUID}
                             instanceUID={
-                              seriesThumbnailInstanceUIDs[el.SeriesInstanceUID]
+                              metaData?.get(el.SeriesInstanceUID)?.thumbnailUID
                             }
                             instance={el}
                           />

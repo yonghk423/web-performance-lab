@@ -1,38 +1,43 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback } from "react";
 import styled from "styled-components";
 import useStore from "@/store/store"; // zustand store를 import 합니다.
-import useApiClient from "@/api/ApiContainer";
 import { useMetaData } from "@/react-query-hook/useMetaData.tsx";
 import checkError from "@/assets/checkError.png";
 import checkComplete from "@/assets/checkComplete.png";
 import wait from "@/assets/wait.png";
 import processing from "@/assets/processing.png";
-import { useDataSourceId } from "@/hooks";
-import WorklistService from "@/features/Worklist/services/WorklistService";
 import { useRendered } from "@/react-query-hook";
 // import { Skeleton } from "antd";
 import { Skeleton } from "@radix-ui/themes";
 
+const ThumbnailImage = ({ studyUID, seriesUID, instanceUID, instance }) => {
+  const { data: rendered } = useRendered(
+    studyUID,
+    seriesUID,
+    instanceUID,
+    instance
+  );
+  if (!["CT", "PT", "MR", "CR", "DX", "MG"].includes(instance.Modality)) {
+    return <EmptyThumbnail />;
+  }
+  if (!rendered)
+    return (
+      <SkeletonWrapper>
+        <SkeletonThumbnail />
+      </SkeletonWrapper>
+    );
+  return <SeriesImg key={instanceUID} src={rendered} alt={seriesUID} />;
+};
+
 const SeriesListTable = ({ studyInstanceUID }) => {
   const {
-    isDemo,
     selectedSeriesIndex,
     setSelectedSeriesIndex,
     seriesTableDict,
     seriesRecentUpdateDict,
     seriesTransactionDict,
-    mergeStudyMetaDataFrame,
-    seriesThumbnailInstanceUIDs,
-    setSeriesThumbnailInstanceUIDs,
   } = useStore();
-  let { dataSourceId } = useDataSourceId();
-  if (isDemo) dataSourceId = "demo";
-
-  const worklistService = useMemo(() => new WorklistService(), []);
-
-  // API 데이터 호출
-  const { data: metaData, isFetching: isMetaDataFetching } =
-    useMetaData(studyInstanceUID);
+  const { data: metaData } = useMetaData(studyInstanceUID);
 
   // 상태 아이콘 렌더링 함수 메모이제이션
   const renderStatusIcon = useCallback((status) => {
@@ -51,45 +56,6 @@ const SeriesListTable = ({ studyInstanceUID }) => {
         return null;
     }
   }, []);
-
-  useEffect(() => {
-    if (isMetaDataFetching || !metaData?.data) return;
-    const df = worklistService.jsonToDataFrame(metaData.data);
-    mergeStudyMetaDataFrame(studyInstanceUID, df);
-    const groupBySeries = df.groupby(["SeriesInstanceUID"]);
-    let seriesUIDs = Object.keys(groupBySeries.colDict);
-    seriesUIDs.forEach((uid) => {
-      const thisSeries = groupBySeries.getGroup([uid]);
-      const sortedSeries = [...thisSeries.$data.map((l) => l[3])].sort(
-        (a, b) => a.InstanceNumber - b.InstanceNumber
-      );
-      const sample = sortedSeries[Math.floor(sortedSeries.length / 2)];
-      if (seriesThumbnailInstanceUIDs[sample.SeriesInstanceUID]) return;
-      setSeriesThumbnailInstanceUIDs((prev) => ({
-        ...prev,
-        [sample.SeriesInstanceUID]: sample.SOPInstanceUID,
-      }));
-    });
-  }, [metaData, isMetaDataFetching]);
-
-  const ThumbnailImage = ({ studyUID, seriesUID, instanceUID, instance }) => {
-    const { data: rendered } = useRendered(
-      studyUID,
-      seriesUID,
-      instanceUID,
-      instance
-    );
-    if (!["CT", "PT", "MR", "CR", "DX", "MG"].includes(instance.Modality)) {
-      return <EmptyThumbnail />;
-    }
-    if (!rendered)
-      return (
-        <SkeletonWrapper>
-          <SkeletonThumbnail />
-        </SkeletonWrapper>
-      );
-    return <SeriesImg key={instanceUID} src={rendered} alt={seriesUID} />;
-  };
 
   return (
     <RootContainer>
@@ -117,14 +83,10 @@ const SeriesListTable = ({ studyInstanceUID }) => {
                   <AccordionButtonCell></AccordionButtonCell>
                   <ImgTableCell>
                     <ThumbnailImage
-                      key={
-                        el.SeriesInstanceUID +
-                        seriesThumbnailInstanceUIDs[el.SeriesInstanceUID]
-                      }
                       studyUID={studyInstanceUID}
                       seriesUID={el.SeriesInstanceUID}
                       instanceUID={
-                        seriesThumbnailInstanceUIDs[el.SeriesInstanceUID]
+                        metaData?.get(el.SeriesInstanceUID)?.thumbnailUID
                       }
                       instance={el}
                     />
