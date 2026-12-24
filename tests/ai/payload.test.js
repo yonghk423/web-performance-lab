@@ -13,7 +13,7 @@ function request(name, config, source = "worklist") {
 
 test("catalog enables settings and preprocessing only for supported solutions", () => {
   expect(solutions.filter(s => s.supports_config).map(s => s.app_name).sort())
-    .toEqual(["ClariACE", "ClariCT.AI", "ClariMetabo", "ClariPulmo"]);
+    .toEqual(["ClariACE", "ClariCT.AI", "ClariMetabo", "ClariPulmo", "TemporaryIntentionalFailure"]);
   expect(solutions.filter(s => s.denoise_on_default).map(s => s.app_name).sort())
     .toEqual(withDenoise);
 });
